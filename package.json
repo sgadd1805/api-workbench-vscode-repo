@@ -1,0 +1,30 @@
+{
+  "name": "api-workbench-vscode",
+  "displayName": "API Workbench",
+  "description": "API Workbench inside VS Code: build, send and debug HTTP, GraphQL, gRPC, WebSocket and SSE requests against your own services.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "https://github.com/sgadd1805/api-workbench-vscode" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Testing", "Debuggers", "Other"],
+  "keywords": ["api", "http", "rest", "graphql", "grpc", "websocket", "openapi"],
+  "main": "extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "apiWorkbench.open", "title": "Open", "category": "API Workbench", "icon": "$(globe)" },
+      { "command": "apiWorkbench.openTools", "title": "Open Tools", "category": "API Workbench" },
+      { "command": "apiWorkbench.openNotes", "title": "Open Notes", "category": "API Workbench" },
+      { "command": "apiWorkbench.showDataFolder", "title": "Show Data Folder", "category": "API Workbench" }
+    ]
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "package": "npx --yes @vscode/vsce package --skip-license"
+  },
+  "dependencies": {
+    "api-workbench": "github:sgadd1805/api_workbench#1d2a2b7ee9ac8a63cf0dad97fe55f30a3ca3d3fc"
+  }
+}

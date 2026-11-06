@@ -1,0 +1,7 @@
+.vscode/**
+test/**
+*.vsix
+.gitignore
+node_modules/api-workbench/test/**
+node_modules/api-workbench/start.bat
+node_modules/api-workbench/TODO.md
