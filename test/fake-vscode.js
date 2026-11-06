@@ -52,7 +52,9 @@ function createFakeVscode() {
       showOpenDialog: async (opts) => { calls.lastOpen = opts; return answers.open ? [Uri.file(answers.open)] : undefined; },
       showSaveDialog: async (opts) => { calls.lastSave = opts; return answers.save ? Uri.file(answers.save) : undefined; },
       showErrorMessage: (m) => { calls.errors.push(m); },
-      showInformationMessage: async () => undefined,
+      showInformationMessage: async (m) => { calls.info = [...(calls.info || []), m]; return undefined; },
+      // answers.warning: the button a modal warning answers with (undefined = Cancel)
+      showWarningMessage: async (m, ...rest) => { calls.warnings = [...(calls.warnings || []), { message: m, rest }]; return rest[0]?.modal ? answers.warning : undefined; },
     },
     env: { openExternal: async (uri) => { calls.openExternal.push(uri.toString()); return true; } },
     commands: { executeCommand: async (...a) => { calls.commands.push(a); } },

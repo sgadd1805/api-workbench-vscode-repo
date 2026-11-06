@@ -40,9 +40,12 @@ To update to a newer version of the app, change the commit in `package.json` and
 
 ## Differences from the desktop app
 
-- **No login window.** The desktop app's Session → Login opens a real browser window and copies its cookies;
-  VS Code has nothing like it. Sign in in your browser and paste the cookie or token into the project.
-  The login window's network capture and **Investigate** aren't available either; **Import HAR…** still works.
+- **Login opens your own browser.** In the desktop app, Session → Login → **Open** opens a built-in browser window
+  whose cookies **Use session** copies. Here **Open** opens the URL in your default browser instead, which the
+  extension can't read: sign in there, then copy the cookie or token (browser developer tools → Application →
+  Cookies, or a request's `Authorization` header) into the project. **Use session**, the login window's network
+  capture and **Investigate** say so when used; **Import → HAR…** with a HAR saved from your browser still works.
+- **Messages and confirmations** that the desktop app shows as pop-ups appear as VS Code notifications and dialogs.
 - **Separate data.** Projects, history and settings live in the extension's own storage (**Show Data Folder**),
   not the desktop app's. Move them with the app's backup: export in one, restore in the other.
   Secrets in a backup are re-sealed with the extension's key.

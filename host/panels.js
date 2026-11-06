@@ -107,6 +107,11 @@ function createPanels({ vscode, ipc, extensionPath }) {
           .catch((err) => this.post({ type: 'result', id: m.id, ok: false, error: err.message }));
       } else if (m?.type === 'send') {
         ipc.send(event, m.channel, m.args || []);
+      } else if (m?.type === 'alert') {
+        vscode.window.showWarningMessage(String(m.message ?? ''));
+      } else if (m?.type === 'confirm') {
+        Promise.resolve(vscode.window.showWarningMessage(String(m.message ?? ''), { modal: true }, 'OK'))
+          .then((choice) => this.post({ type: 'confirmed', id: m.id, ok: choice === 'OK' }));
       }
     }
 

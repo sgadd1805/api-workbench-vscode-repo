@@ -30,6 +30,15 @@
       const p = pending.get(m.id); if (!p) return;
       pending.delete(m.id);
       if (m.ok) p.resolve(revive(m.value)); else p.reject(new Error(m.error));
+    } else if (m?.type === 'confirmed') {
+      const target = confirming.get(m.id);
+      confirming.delete(m.id);
+      // Yes: do the same click again, and this time confirm() answers true.
+      // (dispatchEvent, not click(): the clicked element is often an icon's <svg>, which has no click()).
+      if (m.ok && target?.isConnected) {
+        confirmedOnce = true;
+        try { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window })); } finally { confirmedOnce = false; }
+      }
     } else if (m?.type === 'event') {
       const args = revive(m.args || []);
       for (const fn of listeners.get(m.channel) || []) {
@@ -54,6 +63,21 @@
   };
   const contextBridge = { exposeInMainWorld: (key, api) => { window[key] = api; } };
   const webFrame = { setZoomFactor: (f) => { document.documentElement.style.zoom = String(f); }, getZoomFactor: () => Number(document.documentElement.style.zoom) || 1 };
+
+  // VS Code webviews have no alert / confirm (their sandbox leaves out allow-modals: alert does nothing and
+  // confirm answers false), so they're shown by VS Code. confirm() can't wait for an answer, so it answers
+  // false at once; if the user then picks OK, the click that asked is replayed and confirm() answers true.
+  const confirming = new Map(); // confirm id → the element whose click asked
+  let confirmedOnce = false, lastClicked = null, nextConfirm = 1;
+  document.addEventListener('click', (e) => { if (e.isTrusted) lastClicked = e.target; }, true);
+  window.alert = (message) => { vscode.postMessage({ type: 'alert', message: String(message ?? '') }); };
+  window.confirm = (message) => {
+    if (confirmedOnce) { confirmedOnce = false; return true; }
+    const id = nextConfirm++;
+    confirming.set(id, lastClicked);
+    vscode.postMessage({ type: 'confirm', id, message: String(message ?? '') });
+    return false;
+  };
 
   const electron = { ipcRenderer, contextBridge, webFrame };
   // preload.js is CommonJS: the only thing it requires is electron. Removed once the page's modules have run.

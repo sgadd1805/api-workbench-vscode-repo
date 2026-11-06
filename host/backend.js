@@ -20,6 +20,7 @@ async function startBackend(vscode, { userDataDir, secrets, extensionPath }) {
   const panels = createPanels({ vscode, ipc, extensionPath });
   await install(vscode, { userDataDir, secrets, panels });
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
+  require('./login').register(ipc, vscode); // after main/login.js and main/claude.js: replaces their login-window channels
   const winMod = require('api-workbench/main/windows.js');
   const { windows, alive } = winMod;
 

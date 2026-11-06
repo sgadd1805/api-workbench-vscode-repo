@@ -108,12 +108,34 @@ test('Tools and log windows open beside, with their own (stricter) policy and th
   assert.equal(backend.windows.logs.has('src 1'), false, 'closing the tab is closing the window');
 });
 
-test('the login window isn\'t available: a clear error, no panel', async () => {
+test('Login → Open opens the URL in the user\'s browser; Use session and Investigate say what to do instead', async () => {
   const before = fake.panels.length;
-  const r = await fake.invoke(main, 'open-login-window', { url: 'https://example.com' });
-  assert.equal(r.ok, false);
-  assert.match(r.error, /login window isn't available in VS Code/);
-  assert.equal(fake.panels.length, before);
+  const r = await fake.invoke(main, 'open-login-window', { url: 'https://login.example.com/sign-in?next=/' });
+  assert.deepEqual(r.value, { ok: true, error: null });
+  assert.equal(fake.calls.openExternal.at(-1), 'https://login.example.com/sign-in?next=/');
+  assert.match(fake.calls.info.at(-1), /Opened login\.example\.com in your browser/);
+  assert.equal(fake.panels.length, before, 'no panel');
+  for (const url of ['', 'file:///etc/passwd', 'javascript:alert(1)', 'not a url']) {
+    const bad = await fake.invoke(main, 'open-login-window', { url });
+    assert.deepEqual(bad.value, { ok: false, error: 'Enter a valid http(s) login URL' }, url);
+  }
+  assert.equal(fake.calls.openExternal.length, 1, 'nothing else opened');
+  assert.match((await fake.invoke(main, 'login-session', { url: '' })).value.error, /can't read your browser's cookies/);
+  assert.match((await fake.invoke(main, 'investigate-browser')).value.error, /Import → HAR/);
+  assert.equal((await fake.invoke(main, 'hide-login-window')).value, true);
+});
+
+test('alert and confirm from a page are shown by VS Code; the confirm answer goes back to that page', async () => {
+  main.send({ type: 'alert', message: 'Open failed: x' });
+  assert.deepEqual(fake.calls.warnings.at(-1), { message: 'Open failed: x', rest: [] });
+  for (const [answer, ok] of [['OK', true], [undefined, false]]) {
+    fake.answers.warning = answer;
+    main.posted.length = 0;
+    main.send({ type: 'confirm', id: 7, message: 'Delete "Notes"?' });
+    await new Promise((res) => setTimeout(res, 10));
+    assert.deepEqual(fake.calls.warnings.at(-1).rest, [{ modal: true }, 'OK']);
+    assert.deepEqual(main.posted, [{ type: 'confirmed', id: 7, ok }]);
+  }
 });
 
 test('binary values reach the page as bytes; unknown channels fail like Electron', async () => {
