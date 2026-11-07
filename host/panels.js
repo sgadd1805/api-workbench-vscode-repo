@@ -26,6 +26,17 @@ function pack(value) {
 
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+// The channels a page may call: the ones the package's preload.js uses, as Electron's preload is the only way
+// a page reaches ipcMain there. A page message naming any other channel is refused.
+function preloadChannels() {
+  const preload = fs.readFileSync(path.join(UPSTREAM, 'preload.js'), 'utf8');
+  const of = (re) => new Set([...preload.matchAll(re)].map((m) => m[1]));
+  const channels = { invoke: of(/(?:\binv|ipcRenderer\.invoke)\(\s*'([\w-]+)'/g), send: of(/ipcRenderer\.send\(\s*'([\w-]+)'/g) };
+  if (!channels.invoke.size) throw new Error('Couldn\'t read the channels from API Workbench\'s preload.js');
+  return channels;
+}
+const refused = (channel) => new Error(`Refused '${channel}': not a channel API Workbench's pages use`);
+
 // The page's HTML with the <base> and the bridge, and its own Content-Security-Policy with the webview's
 // resource origin in place of 'self' (each page keeps its own policy: only the main one allows eval and workers).
 function pageHtml(vscode, webview, bridgeFile, file, query) {
@@ -38,13 +49,18 @@ function pageHtml(vscode, webview, bridgeFile, file, query) {
   <base href="${attr(root)}" />
   <script src="${attr(bridge)}" data-query="${attr(query || '')}"></script>
   <script src="preload.js"></script>`;
-  return html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/i, '')
-    .replace(/<meta charset="UTF-8" \/>/i, (m) => `${m}\n  ${head}`);
+  // Fails closed: a page whose own policy was removed but where ours couldn't go in must not load.
+  let inserted = false;
+  const out = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/i, '')
+    .replace(/<meta\s+charset=["']?utf-8["']?\s*\/?>/i, (m) => { inserted = true; return `${m}\n  ${head}`; });
+  if (!inserted) throw new Error(`Couldn't add the Content-Security-Policy to ${file}: no <meta charset="UTF-8"> found`);
+  return out;
 }
 
 // options: { vscode, ipc (host/ipc.js), extensionPath } → { create(browserWindowOptions), all() }
 function createPanels({ vscode, ipc, extensionPath }) {
   const bridgeFile = path.join(extensionPath, 'webview', 'bridge.js');
+  const channels = preloadChannels();
   const open = new Set();
   let nextId = 1;
 
@@ -73,8 +89,12 @@ function createPanels({ vscode, ipc, extensionPath }) {
       open.add(this);
     }
 
+    // The page again, as it was opened (it reads its data afresh).
+    reload() { return this.file && !this.destroyed ? this.loadFile(this.file, { query: this.query }) : Promise.resolve(); }
+
     loadFile(file, { query } = {}) {
       this.file = path.relative(UPSTREAM, path.resolve(UPSTREAM, file));
+      this.query = query;
       const qs = query ? new URLSearchParams(query).toString() : '';
       if (!this.panel) {
         this.panel = vscode.window.createWebviewPanel('apiWorkbench', this.options.title || 'API Workbench',
@@ -85,7 +105,12 @@ function createPanels({ vscode, ipc, extensionPath }) {
         this.panel.onDidDispose(() => { this.destroyed = true; open.delete(this); this.emit('closed'); });
       }
       this.ready = false;
-      this.panel.webview.html = pageHtml(vscode, this.panel.webview, bridgeFile, this.file, qs);
+      try {
+        this.panel.webview.html = pageHtml(vscode, this.panel.webview, bridgeFile, this.file, qs);
+      } catch (err) {
+        this.panel.webview.html = `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><p>${attr(err.message)}</p>`;
+        return Promise.reject(err);
+      }
       return Promise.resolve();
     }
     loadURL() { return Promise.reject(new Error('Only API Workbench\'s own pages open in VS Code')); }
@@ -102,11 +127,12 @@ function createPanels({ vscode, ipc, extensionPath }) {
         this.ready = true;
         for (const q of this.queue.splice(0)) this.panel.webview.postMessage(q);
       } else if (m?.type === 'invoke') {
-        ipc.invoke(event, m.channel, m.args || [])
+        const args = Array.isArray(m.args) ? m.args : [];
+        (channels.invoke.has(m.channel) ? ipc.invoke(event, m.channel, args) : Promise.reject(refused(m.channel)))
           .then((value) => this.post({ type: 'result', id: m.id, ok: true, value: pack(value) }))
           .catch((err) => this.post({ type: 'result', id: m.id, ok: false, error: err.message }));
       } else if (m?.type === 'send') {
-        ipc.send(event, m.channel, m.args || []);
+        if (channels.send.has(m.channel)) ipc.send(event, m.channel, Array.isArray(m.args) ? m.args : []);
       } else if (m?.type === 'alert') {
         vscode.window.showWarningMessage(String(m.message ?? ''));
       } else if (m?.type === 'confirm') {
@@ -128,4 +154,4 @@ function createPanels({ vscode, ipc, extensionPath }) {
   return { create: (options) => new AppWindow(options), all: () => [...open] };
 }
 
-module.exports = { createPanels, pageHtml, pack, UPSTREAM };
+module.exports = { createPanels, pageHtml, pack, preloadChannels, UPSTREAM };

@@ -108,18 +108,28 @@ test('Tools and log windows open beside, with their own (stricter) policy and th
   assert.equal(backend.windows.logs.has('src 1'), false, 'closing the tab is closing the window');
 });
 
-test('Login → Open opens the URL in the user\'s browser; Use session and Investigate say what to do instead', async () => {
+test('Login → Open opens the URL in a VS Code tab; Use session and Investigate say what to do instead', async () => {
   const before = fake.panels.length;
   const r = await fake.invoke(main, 'open-login-window', { url: 'https://login.example.com/sign-in?next=/' });
   assert.deepEqual(r.value, { ok: true, error: null });
-  assert.equal(fake.calls.openExternal.at(-1), 'https://login.example.com/sign-in?next=/');
-  assert.match(fake.calls.info.at(-1), /Opened login\.example\.com in your browser/);
-  assert.equal(fake.panels.length, before, 'no panel');
+  const [cmd, uri, opts] = fake.calls.commands.at(-1);
+  assert.deepEqual([cmd, uri.toString(), opts], ['simpleBrowser.api.open', 'https://login.example.com/sign-in?next=/', { viewColumn: fake.vscode.ViewColumn.Beside, preserveFocus: false }]);
+  assert.match(fake.calls.info.at(-1), /Opened login\.example\.com in a VS Code tab/);
+  assert.equal(fake.calls.openExternal.length, 0, 'not the default browser');
+  assert.equal(fake.panels.length, before, 'no app panel');
+  const commandsBefore = fake.calls.commands.length;
   for (const url of ['', 'file:///etc/passwd', 'javascript:alert(1)', 'not a url']) {
     const bad = await fake.invoke(main, 'open-login-window', { url });
     assert.deepEqual(bad.value, { ok: false, error: 'Enter a valid http(s) login URL' }, url);
   }
-  assert.equal(fake.calls.openExternal.length, 1, 'nothing else opened');
+  assert.deepEqual([fake.calls.commands.length, fake.calls.openExternal.length], [commandsBefore, 0], 'nothing else opened');
+  // apiWorkbench.openLinksIn = browser: the default browser, as before.
+  fake.config.openLinksIn = 'browser';
+  try {
+    await fake.invoke(main, 'open-login-window', { url: 'https://login.example.com/' });
+    assert.equal(fake.calls.openExternal.at(-1), 'https://login.example.com/');
+    assert.match(fake.calls.info.at(-1), /Opened login\.example\.com in your browser/);
+  } finally { delete fake.config.openLinksIn; }
   assert.match((await fake.invoke(main, 'login-session', { url: '' })).value.error, /can't read your browser's cookies/);
   assert.match((await fake.invoke(main, 'investigate-browser')).value.error, /Import → HAR/);
   assert.equal((await fake.invoke(main, 'hide-login-window')).value, true);
@@ -138,11 +148,45 @@ test('alert and confirm from a page are shown by VS Code; the confirm answer goe
   }
 });
 
-test('binary values reach the page as bytes; unknown channels fail like Electron', async () => {
+test('binary values reach the page as bytes', () => {
   const { pack } = require('../host/panels');
   assert.deepEqual(pack({ a: Buffer.from('hi'), b: [new Uint8Array([1, 2])], c: 1 }), { a: { __awBytes: 'aGk=' }, b: [{ __awBytes: 'AQI=' }], c: 1 });
-  const r = await fake.invoke(main, 'no-such-channel');
-  assert.match(r.error, /No handler registered for 'no-such-channel'/);
+});
+
+test('a page reaches only the channels preload.js uses', async () => {
+  backend.ipc.handle('not-for-pages', () => 'secret');
+  try {
+    const r = await fake.invoke(main, 'not-for-pages');
+    assert.equal(r.ok, false);
+    assert.match(r.error, /Refused 'not-for-pages': not a channel API Workbench's pages use/);
+    assert.match((await fake.invoke(main, 'no-such-channel')).error, /Refused 'no-such-channel'/);
+    assert.equal(await backend.ipc.invoke({}, 'not-for-pages', []), 'secret', 'the extension itself still can');
+    let sent = 0;
+    backend.ipc.on('page-send', () => { sent++; });
+    main.send({ type: 'send', channel: 'page-send', args: [] });
+    assert.equal(sent, 0, 'preload.js sends on no channel, so none gets through');
+  } finally { backend.ipc.removeHandler('not-for-pages'); }
+});
+
+test('a page whose Content-Security-Policy can\'t be put in doesn\'t load', async () => {
+  const { pageHtml, UPSTREAM: up } = require('../host/panels');
+  const tmp = fs.mkdtempSync(path.join(up, '.awv-test-'));
+  try {
+    const file = path.join(path.basename(tmp), 'page.html');
+    fs.writeFileSync(path.join(up, file), '<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'"><title>x</title></head></html>');
+    assert.throws(() => pageHtml(fake.vscode, main.webview, path.join(ROOT, 'webview', 'bridge.js'), file, ''), /Couldn't add the Content-Security-Policy/);
+    fs.writeFileSync(path.join(up, file), '<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'"></head></html>');
+    assert.match(pageHtml(fake.vscode, main.webview, path.join(ROOT, 'webview', 'bridge.js'), file, ''), /<meta charset="utf-8">\n {2}<meta http-equiv="Content-Security-Policy"/);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('a dismissed message box answers its Cancel / No button, as Electron does', async () => {
+  const { electron } = require('../host/electron');
+  const ask = (opts) => electron.dialog.showMessageBox(opts).then((r) => r.response); // the fake dismisses every box
+  assert.equal(await ask({ message: 'm', buttons: ['Delete', 'Cancel'] }), 1);
+  assert.equal(await ask({ message: 'm', buttons: ['Yes', '&No'] }), 1);
+  assert.equal(await ask({ message: 'm', buttons: ['Delete', 'Keep'], cancelId: 1 }), 1);
+  assert.equal(await ask({ message: 'm', buttons: ['OK'] }), 0);
 });
 
 test('require(\'electron\') is answered only for API Workbench\'s own files', () => {

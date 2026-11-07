@@ -10,7 +10,16 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | **API Workbench: Open** | Opens the app in an editor tab. |
 | **API Workbench: Open Tools** | Opens the Tools window (JWT, Base64, JSON, diff, hashes, …) beside it. |
 | **API Workbench: Open Notes** | Opens Notes beside the app. |
-| **API Workbench: Show Data Folder** | Reveals where the extension keeps its projects and history. |
+| **API Workbench: Show Data Folder** | Reveals the data folder in use (the desktop app's, when shared). |
+
+The **API Workbench** icon in the activity bar opens a view with the same actions.
+
+**Settings:**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `apiWorkbench.dataFolder` | `desktop` | `desktop` shares the desktop app's data folder: projects, history, accounts and settings, secrets included. `extension` keeps the extension's own. Takes effect after a window reload. |
+| `apiWorkbench.openLinksIn` | `vscode` | Where web pages the app opens are shown: a VS Code tab (Simple Browser) or your default `browser`. |
 
 ## How it works
 
@@ -32,26 +41,39 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
   |---|---|
   | `app.getPath('userData')` | the extension's global storage folder |
   | `dialog` | `vscode.window.showOpenDialog` / `showSaveDialog` |
-  | `shell` | `vscode.env.openExternal`, Reveal in Finder / Explorer |
-  | `safeStorage` | AES-256-GCM, with the key in VS Code's SecretStorage (the OS keychain) |
+  | `shell` | web links in a VS Code tab (`host/browser.js`), files with `vscode.env.openExternal`, Reveal in Finder / Explorer |
+  | `safeStorage` | when sharing the desktop app's data, its own format and key (`host/desktop.js`); otherwise AES-256-GCM, with the key in VS Code's SecretStorage (the OS keychain) |
   | `BrowserWindow` for app pages | a webview panel |
 
 To update to a newer version of the app, change the commit in `package.json` and run `npm install`.
 
 ## Differences from the desktop app
 
-- **Login opens your own browser.** In the desktop app, Session → Login → **Open** opens a built-in browser window
-  whose cookies **Use session** copies. Here **Open** opens the URL in your default browser instead, which the
-  extension can't read: sign in there, then copy the cookie or token (browser developer tools → Application →
-  Cookies, or a request's `Authorization` header) into the project. **Use session**, the login window's network
-  capture and **Investigate** say so when used; **Import → HAR…** with a HAR saved from your browser still works.
+- **Login opens in a VS Code tab.** In the desktop app, Session → Login → **Open** opens a built-in browser window
+  whose cookies **Use session** copies. Here **Open** opens the URL in a VS Code tab (Simple Browser), whose cookies
+  the extension can't read: sign in there, then copy the cookie or token (**Developer: Open Webview Developer
+  Tools** → Application → Cookies, or a request's `Authorization` header) into the project. Many sign-in pages
+  refuse to run inside another page; the message after **Open** offers your own browser for those (or set
+  `apiWorkbench.openLinksIn` to `browser`). **Use session**, the login window's network capture and **Investigate**
+  say so when used; **Import → HAR…** with a HAR saved from your browser still works.
 - **Messages and confirmations** that the desktop app shows as pop-ups appear as VS Code notifications and dialogs.
-- **Separate data.** Projects, history and settings live in the extension's own storage (**Show Data Folder**),
-  not the desktop app's. Move them with the app's backup: export in one, restore in the other.
-  Secrets in a backup are re-sealed with the extension's key.
+- **Shared data.** By default the extension uses the desktop app's own data folder, so both show the same projects,
+  history, accounts and settings (`host/desktop.js`). Secrets stay sealed the desktop app's way, with its key:
+  on macOS, VS Code asks the Keychain for it once (choose **Allow**; **Always Allow** would let any program read
+  it without asking) and keeps it in its SecretStorage; on Windows it is read with DPAPI.
+  - Before sharing, the extension checks that the key opens every secret already saved. If it can't (no desktop app,
+    no key yet, the Keychain said no, Linux), it uses its own data instead and says why. It never shares with a key
+    that doesn't fit, as that would wipe the desktop app's secrets.
+  - When the desktop app saves, the extension's open main and Notes tabs reload to show it. The desktop app doesn't
+    reload when the extension saves, so with both open, the last one to save wins: edit in one at a time, or
+    restart the desktop app after editing in VS Code.
+  - Quitting VS Code leaves the desktop app's `mcp.json` (its MCP server's address and token) in place.
+  - With `apiWorkbench.dataFolder` set to `extension`, data stays in the extension's own storage. Move it with the
+    app's backup: export in one, restore in the other. Secrets in a backup are re-sealed with the extension's key.
 - **Open tabs aren't restored** after VS Code restarts: run **API Workbench: Open** again.
 - **Keyboard:** ⌘W / Ctrl+W closes the VS Code tab, not the app's request tab.
 - **MCP:** if the desktop app's MCP server is also running on the same port, pick another port in one of them.
+  With shared data both read the same MCP setting, so run the MCP server from one of them only.
 
 ## Developing
 

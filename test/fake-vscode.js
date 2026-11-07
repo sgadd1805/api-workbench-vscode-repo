@@ -5,8 +5,10 @@ const path = require('path');
 
 function createFakeVscode() {
   const panels = [];
-  const calls = { openExternal: [], commands: [], errors: [] };
+  const calls = { openExternal: [], commands: [], errors: [], status: [] };
   const answers = { open: null, save: null }; // what the next open / save dialog returns (fsPath or null)
+  const config = {}; // apiWorkbench.* settings: config.openLinksIn = 'browser' …
+  const failingCommands = new Set(); // commands that reject, as when their extension isn't there
 
   const Uri = {
     file: (p) => ({ scheme: 'file', fsPath: path.resolve(p), toString: () => `file://${path.resolve(p)}` }),
@@ -55,14 +57,23 @@ function createFakeVscode() {
       showInformationMessage: async (m) => { calls.info = [...(calls.info || []), m]; return undefined; },
       // answers.warning: the button a modal warning answers with (undefined = Cancel)
       showWarningMessage: async (m, ...rest) => { calls.warnings = [...(calls.warnings || []), { message: m, rest }]; return rest[0]?.modal ? answers.warning : undefined; },
+      setStatusBarMessage: (m) => { calls.status.push(m); return { dispose() {} }; },
     },
     env: { openExternal: async (uri) => { calls.openExternal.push(uri.toString()); return true; } },
-    commands: { executeCommand: async (...a) => { calls.commands.push(a); } },
-    workspace: { workspaceFolders: undefined },
+    commands: {
+      executeCommand: async (...a) => {
+        calls.commands.push(a);
+        if (failingCommands.has(a[0])) throw new Error(`command '${a[0]}' not found`);
+      },
+    },
+    workspace: {
+      workspaceFolders: undefined,
+      getConfiguration: (section) => ({ get: (k, d) => (section === 'apiWorkbench' && k in config ? config[k] : d) }),
+    },
   };
   // Invokes a channel from a page the way its bridge does. → the host's result message
   const invoke = async (panel, channel, ...args) => { const id = ++invokeId; panel.send({ type: 'invoke', id, channel, args }); return panel.result(id); };
-  return { vscode, panels, calls, answers, invoke };
+  return { vscode, panels, calls, answers, config, failingCommands, invoke };
 }
 
 function memorySecrets() {
