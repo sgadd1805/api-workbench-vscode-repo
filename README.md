@@ -142,3 +142,18 @@ npm run package     # builds api-workbench-vscode-<version>.vsix
 ```
 
 Install the `.vsix` from the Extensions view (**⋯ → Install from VSIX…**).
+
+### Releasing
+
+`.github/workflows/publish.yml` publishes to the Marketplace with Trusted Publishing, so no access token is stored
+anywhere. Once, on the publisher's **Trusted Publishing** page (marketplace.visualstudio.com/manage), create a policy
+with repository owner `sgadd1805`, repository `api-workbench-vscode-repo`, workflow `publish.yml` and no environment.
+
+Then, for each release, raise `version` in `package.json`, add it to `CHANGELOG.md`, commit, and push a matching tag:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The workflow installs, runs the tests, checks the tag matches the version and publishes. It can also be run from the
+repository's **Actions** tab.
