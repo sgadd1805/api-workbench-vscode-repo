@@ -1,30 +1,172 @@
 {
   "name": "api-workbench-vscode",
-  "displayName": "API Workbench",
+  "displayName": "API Workbench for VS Code",
   "description": "API Workbench inside VS Code: build, send and debug HTTP, GraphQL, gRPC, WebSocket and SSE requests against your own services.",
   "version": "0.1.0",
   "publisher": "sgadd1805",
   "private": true,
-  "license": "UNLICENSED",
-  "repository": { "type": "git", "url": "https://github.com/sgadd1805/api-workbench-vscode" },
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Testing", "Debuggers", "Other"],
-  "keywords": ["api", "http", "rest", "graphql", "grpc", "websocket", "openapi"],
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "galleryBanner": { "color": "#2563eb", "theme": "dark" },
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo#readme",
+  "bugs": { "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing",
+    "Debuggers",
+    "Other"
+  ],
+  "keywords": [
+    "api",
+    "http",
+    "rest",
+    "graphql",
+    "grpc",
+    "websocket",
+    "openapi"
+  ],
   "main": "extension.js",
   "activationEvents": [],
   "contributes": {
     "commands": [
-      { "command": "apiWorkbench.open", "title": "Open", "category": "API Workbench", "icon": "$(globe)" },
-      { "command": "apiWorkbench.openTools", "title": "Open Tools", "category": "API Workbench" },
-      { "command": "apiWorkbench.openNotes", "title": "Open Notes", "category": "API Workbench" },
-      { "command": "apiWorkbench.showDataFolder", "title": "Show Data Folder", "category": "API Workbench" }
-    ]
+      {
+        "command": "apiWorkbench.open",
+        "title": "Open",
+        "category": "API Workbench",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "apiWorkbench.openTools",
+        "title": "Open Tools",
+        "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.openNotes",
+        "title": "Open Notes",
+        "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.showDataFolder",
+        "title": "Show Data Folder",
+        "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.recordAudio",
+        "title": "Record Audio",
+        "category": "API Workbench",
+        "icon": "$(record)"
+      },
+      {
+        "command": "apiWorkbench.stopRecording",
+        "title": "Stop Recording",
+        "category": "API Workbench",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "apiWorkbench.decodeAudioMessage",
+        "title": "Decode Audio Message…",
+        "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.playAudioMessage",
+        "title": "Play Text as Sound…",
+        "category": "API Workbench",
+        "icon": "$(unmute)"
+      },
+      {
+        "command": "apiWorkbench.encodeAudioMessage",
+        "title": "Save Text as Audio…",
+        "category": "API Workbench"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "apiWorkbench.recordAudio", "when": "!apiWorkbench.recording" },
+        { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" }
+      ],
+      "explorer/context": [
+        { "command": "apiWorkbench.decodeAudioMessage", "when": "resourceExtname == .wav", "group": "apiWorkbench" }
+      ],
+      "editor/context": [
+        { "command": "apiWorkbench.playAudioMessage", "when": "editorHasSelection", "group": "apiWorkbench" },
+        { "command": "apiWorkbench.encodeAudioMessage", "when": "editorHasSelection", "group": "apiWorkbench" }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "apiWorkbench",
+          "title": "API Workbench",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "apiWorkbench": [
+        {
+          "id": "apiWorkbench.home",
+          "name": "API Workbench",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "apiWorkbench.home",
+        "contents": "Build, send and debug HTTP, GraphQL, gRPC, WebSocket and SSE requests.\n[Open API Workbench](command:apiWorkbench.open)\n[Open Tools](command:apiWorkbench.openTools)\n[Open Notes](command:apiWorkbench.openNotes)\n[Record Audio](command:apiWorkbench.recordAudio)\nText as sound: [Play Text as Sound](command:apiWorkbench.playAudioMessage) · [Save Text as Audio](command:apiWorkbench.encodeAudioMessage) · [Decode Audio Message](command:apiWorkbench.decodeAudioMessage)\nProjects, history and settings: [Show Data Folder](command:apiWorkbench.showDataFolder) · [Settings](command:workbench.action.openSettings?%5B%22apiWorkbench%22%5D)"
+      }
+    ],
+    "configuration": {
+      "title": "API Workbench",
+      "properties": {
+        "apiWorkbench.dataFolder": {
+          "type": "string",
+          "enum": ["desktop", "extension"],
+          "enumDescriptions": [
+            "Share the desktop app's projects, history, accounts and settings (its own data folder), so both always show the same.",
+            "Keep the extension's own data, separate from the desktop app's."
+          ],
+          "default": "desktop",
+          "markdownDescription": "Where API Workbench keeps its data. **desktop** shares the desktop app's, secrets included (macOS and Windows; macOS asks once to let VS Code use the app's Keychain key). If it can't be shared, the extension's own is used and a message says why. Takes effect after a window reload."
+        },
+        "apiWorkbench.openLinksIn": {
+          "type": "string",
+          "enum": ["vscode", "browser"],
+          "enumDescriptions": [
+            "A VS Code tab (Simple Browser), beside the app.",
+            "Your default browser."
+          ],
+          "default": "vscode",
+          "description": "Where web pages the app opens (links, Session → Login → Open) are shown. Some sign-in pages won't run inside VS Code; the message after Open offers your browser then."
+        },
+        "apiWorkbench.audioMessageBaud": {
+          "type": "number",
+          "enum": [50, 100, 200, 400],
+          "default": 100,
+          "markdownDescription": "Speed of **Play Text as Sound** and **Save Text as Audio**, in bits per second: slower carries better through speakers and rooms. **Decode Audio Message** tries this speed first, then the others. Same speeds as audiomodem.py's `--baud`."
+        },
+        "apiWorkbench.recordingDevice": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The microphone **Record Audio** uses. Empty: the system's default (on Windows, the first one ffmpeg lists). With ffmpeg: on macOS a name or number from `ffmpeg -f avfoundation -list_devices true -i \"\"`, on Linux a PulseAudio source, on Windows a name from `ffmpeg -list_devices true -f dshow -i dummy`. With sox: its `AUDIODEV`."
+        }
+      }
+    }
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "package": "npx --yes @vscode/vsce package --skip-license"
+    "package": "vsce package"
   },
   "dependencies": {
     "api-workbench": "github:sgadd1805/api_workbench#1d2a2b7ee9ac8a63cf0dad97fe55f30a3ca3d3fc"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.0.0"
   }
 }

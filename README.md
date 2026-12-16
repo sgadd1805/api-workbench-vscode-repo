@@ -10,7 +10,69 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | **API Workbench: Open** | Opens the app in an editor tab. |
 | **API Workbench: Open Tools** | Opens the Tools window (JWT, Base64, JSON, diff, hashes, …) beside it. |
 | **API Workbench: Open Notes** | Opens Notes beside the app. |
-| **API Workbench: Show Data Folder** | Reveals where the extension keeps its projects and history. |
+| **API Workbench: Show Data Folder** | Reveals the data folder in use (the desktop app's, when shared). |
+| **API Workbench: Record Audio** | Records from the microphone into a file you pick. Click the time in the status bar (or run **Stop Recording**) to stop. |
+| **API Workbench: Play Text as Sound…** | Plays the selected text (or text you type) on the speakers as tones, now: for a computer that is recording to decode. |
+| **API Workbench: Decode Audio Message…** | Reads a message sent as sound out of a WAV (also on a WAV's Explorer menu, and the **Decode Message** button after recording). |
+| **API Workbench: Save Text as Audio…** | Turns the selected text (or text you type) into a WAV of tones that **Decode Audio Message** or `audiomodem.py` can read. |
+
+The **API Workbench** icon in the activity bar opens a view with the same actions.
+
+**Settings:**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `apiWorkbench.dataFolder` | `desktop` | `desktop` shares the desktop app's data folder: projects, history, accounts and settings, secrets included. `extension` keeps the extension's own. Takes effect after a window reload. |
+| `apiWorkbench.openLinksIn` | `vscode` | Where web pages the app opens are shown: a VS Code tab (Simple Browser) or your default `browser`. |
+| `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** uses; empty for the system default. |
+| `apiWorkbench.audioMessageBaud` | `100` | Speed of **Play Text as Sound** and **Save Text as Audio** (50, 100, 200 or 400 bits per second); **Decode** tries it first, then the others. |
+
+## Privacy: what the extension uses
+
+- **The desktop app's data**, with `apiWorkbench.dataFolder` set to `desktop` (the default): its projects, history,
+  accounts and settings. To open the secrets in them, VS Code asks the system for the desktop app's key once: on
+  macOS a Keychain prompt for "api-workbench Safe Storage" (choose **Allow**, not **Always Allow**). The key is
+  then kept in VS Code's secret storage. Set the setting to `extension` to keep separate data and never ask.
+- **The microphone**, only while **Record Audio** is recording, through ffmpeg or sox; the system asks first.
+- **The speakers**, only while **Play Text as Sound** plays.
+- **The network**: the requests you send, to the hosts you choose. Servers it can run (mock server, proxy,
+  OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
+  turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
+- **Claude**: the app's optional "Ask Claude" and "Investigate" send the request and response to Anthropic through
+  your own Claude CLI. They are off until you turn them on in Settings.
+
+There is no telemetry: nothing is sent anywhere you haven't pointed it at.
+
+## Recording audio
+
+VS Code doesn't give webviews the microphone, so **Record Audio** runs [ffmpeg](https://ffmpeg.org) from the
+extension host (`host/recorder.js`), or sox's `rec` on macOS and Linux when there's no ffmpeg. Install one first
+(`brew install ffmpeg`, `sudo apt install ffmpeg`, `winget install ffmpeg`); the extension looks on your PATH and in
+the usual install folders.
+
+- The file is WAV, unless you give it another extension ffmpeg knows (`.m4a`, `.mp3`, `.flac`).
+- On macOS the first recording makes the system ask whether VS Code may use the microphone. If you said no, allow it
+  in System Settings → Privacy & Security → Microphone.
+- Another microphone: set `apiWorkbench.recordingDevice`. With ffmpeg, on macOS a name or number from
+  `ffmpeg -f avfoundation -list_devices true -i ""`, on Linux a PulseAudio source, on Windows a name from
+  `ffmpeg -list_devices true -f dshow -i dummy` (empty: the first one). With sox it is `AUDIODEV`.
+- Stopping asks the recorder to finish the file, so it is complete; closing VS Code while recording does the same.
+- Recordings are mono at 48 kHz (WAV: 16-bit PCM), the format **Decode Audio Message** reads.
+
+## Text as sound
+
+**Play Text as Sound**, **Save Text as Audio** and **Decode Audio Message** use the format of `audiomodem.py`, rewritten in JavaScript
+(`host/audiomodem.js`), so nothing needs installing: a WAV from either decodes in the other, and for the same
+message and id the WAV is byte for byte the same (`test/fixtures/audiomodem.json` holds vectors made with the Python).
+
+- Each packet is a chirp, then tones: 1800 Hz for a 0 bit, 2600 Hz for a 1. Reed-Solomon codes repair damaged bytes,
+  CRCs catch the rest, and the first packet holds the message's SHA-256: a decoded message is exact or isn't shown.
+- To send one: the receiving computer runs **Record Audio**; the sending one runs **Play Text as Sound** (it plays with
+  `afplay` on macOS, `paplay`, `pw-play` or `aplay` on Linux, PowerShell on Windows, or `ffplay`; **Cancel** on its
+  notification stops it). When the sound ends, stop recording and pick **Decode Message**. Slower speeds carry
+  better. **Save Text as Audio** writes the same sound to a WAV, to play later or send as a file.
+- Decoded text opens in a new editor; data that isn't text can be saved to a file.
+- Live send and receive (`audiomodem.py send` / `receive`, with ACKs and retries) aren't in the extension.
 
 ## How it works
 
@@ -32,26 +94,39 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
   |---|---|
   | `app.getPath('userData')` | the extension's global storage folder |
   | `dialog` | `vscode.window.showOpenDialog` / `showSaveDialog` |
-  | `shell` | `vscode.env.openExternal`, Reveal in Finder / Explorer |
-  | `safeStorage` | AES-256-GCM, with the key in VS Code's SecretStorage (the OS keychain) |
+  | `shell` | web links in a VS Code tab (`host/browser.js`), files with `vscode.env.openExternal`, Reveal in Finder / Explorer |
+  | `safeStorage` | when sharing the desktop app's data, its own format and key (`host/desktop.js`); otherwise AES-256-GCM, with the key in VS Code's SecretStorage (the OS keychain) |
   | `BrowserWindow` for app pages | a webview panel |
 
 To update to a newer version of the app, change the commit in `package.json` and run `npm install`.
 
 ## Differences from the desktop app
 
-- **Login opens your own browser.** In the desktop app, Session → Login → **Open** opens a built-in browser window
-  whose cookies **Use session** copies. Here **Open** opens the URL in your default browser instead, which the
-  extension can't read: sign in there, then copy the cookie or token (browser developer tools → Application →
-  Cookies, or a request's `Authorization` header) into the project. **Use session**, the login window's network
-  capture and **Investigate** say so when used; **Import → HAR…** with a HAR saved from your browser still works.
+- **Login opens in a VS Code tab.** In the desktop app, Session → Login → **Open** opens a built-in browser window
+  whose cookies **Use session** copies. Here **Open** opens the URL in a VS Code tab (Simple Browser), whose cookies
+  the extension can't read: sign in there, then copy the cookie or token (**Developer: Open Webview Developer
+  Tools** → Application → Cookies, or a request's `Authorization` header) into the project. Many sign-in pages
+  refuse to run inside another page; the message after **Open** offers your own browser for those (or set
+  `apiWorkbench.openLinksIn` to `browser`). **Use session**, the login window's network capture and **Investigate**
+  say so when used; **Import → HAR…** with a HAR saved from your browser still works.
 - **Messages and confirmations** that the desktop app shows as pop-ups appear as VS Code notifications and dialogs.
-- **Separate data.** Projects, history and settings live in the extension's own storage (**Show Data Folder**),
-  not the desktop app's. Move them with the app's backup: export in one, restore in the other.
-  Secrets in a backup are re-sealed with the extension's key.
+- **Shared data.** By default the extension uses the desktop app's own data folder, so both show the same projects,
+  history, accounts and settings (`host/desktop.js`). Secrets stay sealed the desktop app's way, with its key:
+  on macOS, VS Code asks the Keychain for it once (choose **Allow**; **Always Allow** would let any program read
+  it without asking) and keeps it in its SecretStorage; on Windows it is read with DPAPI.
+  - Before sharing, the extension checks that the key opens every secret already saved. If it can't (no desktop app,
+    no key yet, the Keychain said no, Linux), it uses its own data instead and says why. It never shares with a key
+    that doesn't fit, as that would wipe the desktop app's secrets.
+  - When the desktop app saves, the extension's open main and Notes tabs reload to show it. The desktop app doesn't
+    reload when the extension saves, so with both open, the last one to save wins: edit in one at a time, or
+    restart the desktop app after editing in VS Code.
+  - Quitting VS Code leaves the desktop app's `mcp.json` (its MCP server's address and token) in place.
+  - With `apiWorkbench.dataFolder` set to `extension`, data stays in the extension's own storage. Move it with the
+    app's backup: export in one, restore in the other. Secrets in a backup are re-sealed with the extension's key.
 - **Open tabs aren't restored** after VS Code restarts: run **API Workbench: Open** again.
 - **Keyboard:** ⌘W / Ctrl+W closes the VS Code tab, not the app's request tab.
 - **MCP:** if the desktop app's MCP server is also running on the same port, pick another port in one of them.
+  With shared data both read the same MCP setting, so run the MCP server from one of them only.
 
 ## Developing
 
@@ -67,3 +142,18 @@ npm run package     # builds api-workbench-vscode-<version>.vsix
 ```
 
 Install the `.vsix` from the Extensions view (**⋯ → Install from VSIX…**).
+
+### Releasing
+
+`.github/workflows/publish.yml` publishes to the Marketplace with Trusted Publishing, so no access token is stored
+anywhere. Once, on the publisher's **Trusted Publishing** page (marketplace.visualstudio.com/manage), create a policy
+with repository owner `sgadd1805`, repository `api-workbench-vscode-repo`, workflow `publish.yml` and no environment.
+
+Then, for each release, raise `version` in `package.json`, add it to `CHANGELOG.md`, commit, and push a matching tag:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The workflow installs, runs the tests, checks the tag matches the version and publishes. It can also be run from the
+repository's **Actions** tab.

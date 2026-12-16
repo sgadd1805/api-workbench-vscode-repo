@@ -61,31 +61,45 @@
     removeListener(channel, fn) { listeners.set(channel, (listeners.get(channel) || []).filter((x) => x !== fn)); return ipcRenderer; },
     removeAllListeners(channel) { listeners.delete(channel); return ipcRenderer; },
   };
-  const contextBridge = { exposeInMainWorld: (key, api) => { window[key] = api; } };
+  // Electron's contextBridge hands the page a copy it can't change. The closest here: a frozen object on a
+  // property that can't be reassigned or deleted, so page code can't wrap or replace what preload.js set up.
+  const contextBridge = {
+    exposeInMainWorld: (key, api) => {
+      Object.defineProperty(window, key, { value: Object.freeze({ ...api }), writable: false, configurable: false, enumerable: true });
+    },
+  };
   const webFrame = { setZoomFactor: (f) => { document.documentElement.style.zoom = String(f); }, getZoomFactor: () => Number(document.documentElement.style.zoom) || 1 };
 
   // VS Code webviews have no alert / confirm (their sandbox leaves out allow-modals: alert does nothing and
   // confirm answers false), so they're shown by VS Code. confirm() can't wait for an answer, so it answers
   // false at once; if the user then picks OK, the click that asked is replayed and confirm() answers true.
+  // Only a confirm made while the user's own click is being handled can be replayed: that click is what
+  // asked. Any other (after an await, from a key or a timer) is shown as a message and answers false, so OK
+  // can never run some other action.
   const confirming = new Map(); // confirm id → the element whose click asked
-  let confirmedOnce = false, lastClicked = null, nextConfirm = 1;
-  document.addEventListener('click', (e) => { if (e.isTrusted) lastClicked = e.target; }, true);
+  let confirmedOnce = false, nextConfirm = 1;
   window.alert = (message) => { vscode.postMessage({ type: 'alert', message: String(message ?? '') }); };
   window.confirm = (message) => {
     if (confirmedOnce) { confirmedOnce = false; return true; }
+    const asking = window.event;
+    if (!(asking?.type === 'click' && asking.isTrusted && asking.target instanceof Node)) {
+      vscode.postMessage({ type: 'alert', message: `${String(message ?? '')} (Not confirmed: VS Code can only confirm an action started with a click.)` });
+      return false;
+    }
     const id = nextConfirm++;
-    confirming.set(id, lastClicked);
+    confirming.set(id, asking.target);
     vscode.postMessage({ type: 'confirm', id, message: String(message ?? '') });
     return false;
   };
 
   const electron = { ipcRenderer, contextBridge, webFrame };
-  // preload.js is CommonJS: the only thing it requires is electron. Removed once the page's modules have run.
+  // preload.js is CommonJS, runs right after this script and requires electron once, at its top. That one
+  // call removes require, so no later script can get the raw ipcRenderer.
   window.require = (name) => {
+    delete window.require;
     if (name === 'electron') return electron;
     throw new Error(`Cannot find module '${name}'`);
   };
-  window.addEventListener('DOMContentLoaded', () => { delete window.require; });
 
   vscode.postMessage({ type: 'ready' });
 })();

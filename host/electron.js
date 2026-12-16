@@ -3,8 +3,9 @@
 // run unchanged in the VS Code extension host. It covers what they use:
 //   app          user-data path (the extension's global storage), lifecycle events (before-quit on deactivate)
 //   dialog       open / save / error dialogs → vscode.window
-//   shell        open links and files → vscode.env.openExternal, reveal in Finder / Explorer
-//   safeStorage  AES-256-GCM with a key kept in VS Code's SecretStorage (the OS keychain)
+//   shell        web links → a VS Code tab (host/browser.js), files → vscode.env.openExternal, reveal in Finder / Explorer
+//   safeStorage  the desktop app's own format and key when sharing its data (host/desktop.js); else AES-256-GCM
+//                with a key kept in VS Code's SecretStorage (the OS keychain)
 //   BrowserWindow  app pages (they have the preload) open as webview panels (host/panels.js); the login
 //                window, which loads real sites, isn't available
 // install(vscode, context) must run before any API Workbench module is required.
@@ -13,12 +14,14 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const { openLink } = require('./browser');
 
 const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
 const KEY_NAME = 'api-workbench.safeStorageKey';
 const LOGIN_UNAVAILABLE = 'The login window isn\'t available in VS Code. Sign in in your browser, then copy the cookie or token into the project (Session → Creds, or the project\'s auth).';
 
 let vscode = null, userData = null, key = null, panels = null;
+let keyMissing = false; // a key was made before but the keychain didn't give it back
 
 // ---- app
 
@@ -76,14 +79,18 @@ const dialog = {
     const o = opts || _win || {};
     const buttons = o.buttons || ['OK'];
     const picked = await vscode.window.showInformationMessage(o.message, { modal: true, detail: o.detail }, ...buttons);
-    return { response: Math.max(0, buttons.indexOf(picked)), checkboxChecked: false };
+    const index = buttons.indexOf(picked);
+    if (index >= 0) return { response: index, checkboxChecked: false };
+    // Dismissed (Esc / VS Code's own Cancel): Electron answers cancelId, else the first Cancel / No button, else 0.
+    const cancelId = Number.isInteger(o.cancelId) ? o.cancelId : buttons.findIndex((b) => /^(cancel|no)$/i.test(String(b).replace(/&/g, '').trim()));
+    return { response: Math.max(0, cancelId), checkboxChecked: false };
   },
 };
 
 // ---- shell (Electron's openPath resolves to an error message, '' on success)
 
 const shell = {
-  async openExternal(url) { await vscode.env.openExternal(vscode.Uri.parse(url)); },
+  async openExternal(url) { await openLink(vscode, url); }, // web pages in a VS Code tab (host/browser.js)
   async openPath(p) {
     try { return (await vscode.env.openExternal(vscode.Uri.file(p))) ? '' : `Couldn't open ${p}`; } catch (err) { return err.message; }
   },
@@ -93,6 +100,7 @@ const shell = {
 // ---- safeStorage: the async API main/vault.js uses (the key is loaded once, by install())
 
 const sealed = (text) => {
+  if (!key) throw new Error('API Workbench\'s encryption key isn\'t available (see the warning about the keychain)');
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([c.update(String(text), 'utf8'), c.final()]);
@@ -100,19 +108,26 @@ const sealed = (text) => {
 };
 const opened = (buf) => {
   const b = Buffer.from(buf);
-  if (b.subarray(0, 4).toString() !== 'awv1') throw new Error('Not encrypted by API Workbench for VS Code');
-  const d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(4, 16));
+  if (b.length < 32 || b.subarray(0, 4).toString() !== 'awv1') throw new Error('Not encrypted by API Workbench for VS Code');
+  if (!key) throw new Error('API Workbench\'s encryption key isn\'t available (see the warning about the keychain)');
+  const d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(4, 16), { authTagLength: 16 });
   d.setAuthTag(b.subarray(16, 32));
   return Buffer.concat([d.update(b.subarray(32)), d.final()]).toString('utf8');
 };
+// Sharing the desktop app's data (host/desktop.js): its own format and key instead, so both read each other's.
+let shared = null; // { seal, open } | null
+const seal = (text) => (shared ? shared.seal(text) : sealed(text));
+const open = (buf) => (shared ? shared.open(buf) : opened(buf));
+const protectedNow = () => !!shared || !!key || keyMissing;
 const safeStorage = {
-  isEncryptionAvailable: () => !!key,
-  isAsyncEncryptionAvailable: async () => !!key,
-  getSelectedStorageBackend: () => (key ? 'vscode_secret_storage' : 'basic_text'),
-  encryptString: (text) => sealed(text),
-  decryptString: (buf) => opened(buf),
-  encryptStringAsync: async (text) => sealed(text),
-  decryptStringAsync: async (buf) => ({ result: opened(buf), shouldReEncrypt: false }),
+  // keyMissing still counts as available, so secrets fail to seal (an error) rather than being saved in plain text.
+  isEncryptionAvailable: protectedNow,
+  isAsyncEncryptionAvailable: async () => protectedNow(),
+  getSelectedStorageBackend: () => (shared ? 'desktop_app' : key || keyMissing ? 'vscode_secret_storage' : 'basic_text'),
+  encryptString: (text) => seal(text),
+  decryptString: (buf) => open(buf),
+  encryptStringAsync: async (text) => seal(text),
+  decryptStringAsync: async (buf) => ({ result: open(buf), shouldReEncrypt: false }),
 };
 
 // ---- BrowserWindow: app pages only
@@ -125,11 +140,33 @@ BrowserWindow.getAllWindows = () => panels.all();
 
 // ---- installing
 
-// The extension's key for safeStorage: made once and kept in SecretStorage (the OS keychain).
-async function loadKey(secrets) {
-  let hex = await secrets.get(KEY_NAME);
-  if (!hex) { hex = crypto.randomBytes(32).toString('hex'); await secrets.store(KEY_NAME, hex); }
-  return Buffer.from(hex, 'hex');
+// The extension's key for safeStorage: made once and kept in SecretStorage (the OS keychain). globalState
+// remembers that it was made, so a keychain that answers nothing (locked, or access refused) never leads to a
+// new key replacing it, which would leave every secret sealed so far unreadable. Then the key is null (secrets
+// can't be opened or sealed) and the user decides: try again after a restart, or make a new key.
+const KEY_MADE = 'api-workbench.safeStorageKeyMade';
+const isKey = (hex) => typeof hex === 'string' && /^[0-9a-f]{64}$/i.test(hex);
+async function loadKey(secrets, state) {
+  const hex = await secrets.get(KEY_NAME);
+  if (isKey(hex)) { if (state && !state.get(KEY_MADE)) await state.update(KEY_MADE, true); return Buffer.from(hex, 'hex'); }
+  if (state?.get(KEY_MADE)) { keyMissing = true; offerNewKey(secrets); return null; }
+  const made = crypto.randomBytes(32).toString('hex');
+  await secrets.store(KEY_NAME, made);
+  await state?.update(KEY_MADE, true);
+  return Buffer.from(made, 'hex');
+}
+
+const NEW_KEY = 'Make a new key';
+function offerNewKey(secrets) {
+  Promise.resolve(vscode.window.showWarningMessage(
+    'API Workbench couldn\'t read its encryption key from the keychain, so saved secrets (tokens, passwords) can\'t be '
+    + 'opened. Allow VS Code access to the keychain and reload the window. If the key is gone for good, make a new one: '
+    + 'secrets saved with the old key are then lost and need entering again.', NEW_KEY,
+  )).then(async (choice) => {
+    if (choice !== NEW_KEY) return;
+    await secrets.store(KEY_NAME, crypto.randomBytes(32).toString('hex'));
+    vscode.window.showInformationMessage('New key made. Reload the window (Developer: Reload Window) to use it.');
+  }).catch((err) => vscode.window.showErrorMessage(`API Workbench couldn't save a new key: ${err.message}`));
 }
 
 const electron = { app, dialog, shell, safeStorage, BrowserWindow, ipcMain: null, session: { defaultSession: null } };
@@ -146,12 +183,22 @@ function hook() {
   };
 }
 
-// options: { userDataDir, secrets (vscode.SecretStorage) | null, panels (host/panels.js) }
-async function install(vscodeApi, { userDataDir, secrets, panels: windowPanels }) {
+// options: { userDataDir, secrets (vscode.SecretStorage) | null, state (vscode.Memento) | null, panels (host/panels.js) }
+// cipher: the desktop app's (host/desktop.js) when sharing its data folder; then the extension's own key isn't used.
+async function install(vscodeApi, { userDataDir, secrets, state, panels: windowPanels, cipher = null }) {
   vscode = vscodeApi;
   userData = userDataDir;
   panels = windowPanels;
-  try { key = secrets ? await loadKey(secrets) : null; } catch { key = null; } // no keychain: secrets stay plain, as on Linux without one
+  keyMissing = false;
+  shared = cipher;
+  key = null;
+  // No SecretStorage at all (or it throws on first use): secrets stay plain, as on Linux without a keyring.
+  // A key made before that the keychain now withholds is keyMissing instead (see loadKey).
+  if (!shared) try { key = secrets ? await loadKey(secrets, state) : null; } catch {
+    key = null;
+    keyMissing = !!state?.get(KEY_MADE);
+    if (keyMissing) offerNewKey(secrets);
+  }
   hook();
   return electron;
 }
