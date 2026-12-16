@@ -127,6 +127,10 @@ test('Play Text as Sound: the selected text plays as a message that decodes, fro
   await until(() => spawned.length === 1);
   const child = spawned[0];
   assert.equal(child.file, '/bin/afplay');
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(path.dirname(child.wav.path)).mode & 0o777, 0o700, 'only this user can enter the folder');
+    assert.equal(fs.statSync(child.wav.path).mode & 0o777, 0o600, 'only this user can read the WAV');
+  }
   assert.match(fake.calls.progress[0], /^Playing 7 bytes as sound \(0:\d\d at 400 baud\)…$/);
   assert.equal(fake.calls.tokens[0].cancellable, true);
   const got = am.decodeMessage(am.readWav(child.wav.bytes), { baud: 400 });
@@ -135,6 +139,10 @@ test('Play Text as Sound: the selected text plays as a message that decodes, fro
   child.emit('exit', 0, null);
   await done;
   assert.equal(fs.existsSync(child.wav.path), false, 'deleted after');
+  const folder = path.dirname(child.wav.path);
+  assert.match(path.basename(folder), /^api-workbench-message-\w{6}$/, 'a folder of its own, with a random name');
+  assert.equal(path.dirname(folder), os.tmpdir());
+  assert.equal(fs.existsSync(folder), false, 'the folder is deleted too');
   assert.deepEqual(fake.calls.errors, []);
 });
 
@@ -162,7 +170,7 @@ test('Play Text as Sound: each platform\'s player, a player that fails, and none
   const linux = await run({ platform: 'linux', found: ['aplay', 'ffplay'] }, (c) => c.emit('exit', 0, null));
   assert.deepEqual([linux.spawned[0].file, linux.spawned[0].args[0]], ['/bin/aplay', '-q']);
   const win = await run({ platform: 'win32', found: ['powershell'] }, (c) => c.emit('exit', 0, null));
-  assert.match(win.spawned[0].args.at(-1), /^\(New-Object Media\.SoundPlayer '.+api-workbench-message-.+\.wav'\)\.PlaySync\(\)$/);
+  assert.match(win.spawned[0].args.at(-1), /^\(New-Object Media\.SoundPlayer '.+api-workbench-message-\w+[\\/]message\.wav'\)\.PlaySync\(\)$/);
   assert.ok(win.spawned[0].wav.bytes, 'the path in the PowerShell command is the WAV');
   const ff = await run({ platform: 'darwin', found: ['ffplay'] }, (c) => c.emit('exit', 0, null));
   assert.deepEqual(ff.spawned[0].args.slice(0, 4), ['-nodisp', '-autoexit', '-loglevel', 'error']);

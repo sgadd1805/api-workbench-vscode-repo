@@ -114,8 +114,11 @@ function createAudioMessages({ vscode, platform = process.platform, spawn = node
     }
     const b = baud();
     const samples = encodeMessage(data, { baud: b });
-    const file = path.join(os.tmpdir(), `api-workbench-message-${process.pid}-${Date.now()}.wav`);
-    fs.writeFileSync(file, writeWav(samples));
+    // In a folder of its own (random name, only this user can enter it), so no one else on the machine can
+    // plant a file or link at the path first; 'wx' refuses to write through anything already there.
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'api-workbench-message-'));
+    const file = path.join(folder, 'message.wav');
+    fs.writeFileSync(file, writeWav(samples), { flag: 'wx', mode: 0o600 });
     let outcome;
     playing = true;
     try {
@@ -133,7 +136,7 @@ function createAudioMessages({ vscode, platform = process.platform, spawn = node
       }));
     } finally {
       playing = false;
-      fs.rmSync(file, { force: true });
+      fs.rmSync(folder, { recursive: true, force: true });
     }
     if (outcome.error) vscode.window.showErrorMessage(`Couldn't play the message: ${sentence(outcome.error)}`);
   }
