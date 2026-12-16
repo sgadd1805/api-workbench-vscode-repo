@@ -36,4 +36,4 @@ jobs:
             echo "::error::Tag ${GITHUB_REF_NAME} doesn't match package.json version ${version}"
             exit 1
           fi
-      - run: npx vsce publish --oidc --skip-duplicate
+      - run: npx vsce publish --oidc --skip-duplicate --readme-path MARKETPLACE.md
