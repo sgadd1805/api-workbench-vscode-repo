@@ -11,6 +11,10 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | **API Workbench: Open Tools** | Opens the Tools window (JWT, Base64, JSON, diff, hashes, …) beside it. |
 | **API Workbench: Open Notes** | Opens Notes beside the app. |
 | **API Workbench: Show Data Folder** | Reveals the data folder in use (the desktop app's, when shared). |
+| **API Workbench: Record Audio** | Records from the microphone into a file you pick. Click the time in the status bar (or run **Stop Recording**) to stop. |
+| **API Workbench: Play Text as Sound…** | Plays the selected text (or text you type) on the speakers as tones, now: for a computer that is recording to decode. |
+| **API Workbench: Decode Audio Message…** | Reads a message sent as sound out of a WAV (also on a WAV's Explorer menu, and the **Decode Message** button after recording). |
+| **API Workbench: Save Text as Audio…** | Turns the selected text (or text you type) into a WAV of tones that **Decode Audio Message** or `audiomodem.py` can read. |
 
 The **API Workbench** icon in the activity bar opens a view with the same actions.
 
@@ -20,6 +24,39 @@ The **API Workbench** icon in the activity bar opens a view with the same action
 |---|---|---|
 | `apiWorkbench.dataFolder` | `desktop` | `desktop` shares the desktop app's data folder: projects, history, accounts and settings, secrets included. `extension` keeps the extension's own. Takes effect after a window reload. |
 | `apiWorkbench.openLinksIn` | `vscode` | Where web pages the app opens are shown: a VS Code tab (Simple Browser) or your default `browser`. |
+| `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** uses; empty for the system default. |
+| `apiWorkbench.audioMessageBaud` | `100` | Speed of **Play Text as Sound** and **Save Text as Audio** (50, 100, 200 or 400 bits per second); **Decode** tries it first, then the others. |
+
+## Recording audio
+
+VS Code doesn't give webviews the microphone, so **Record Audio** runs [ffmpeg](https://ffmpeg.org) from the
+extension host (`host/recorder.js`), or sox's `rec` on macOS and Linux when there's no ffmpeg. Install one first
+(`brew install ffmpeg`, `sudo apt install ffmpeg`, `winget install ffmpeg`); the extension looks on your PATH and in
+the usual install folders.
+
+- The file is WAV, unless you give it another extension ffmpeg knows (`.m4a`, `.mp3`, `.flac`).
+- On macOS the first recording makes the system ask whether VS Code may use the microphone. If you said no, allow it
+  in System Settings → Privacy & Security → Microphone.
+- Another microphone: set `apiWorkbench.recordingDevice`. With ffmpeg, on macOS a name or number from
+  `ffmpeg -f avfoundation -list_devices true -i ""`, on Linux a PulseAudio source, on Windows a name from
+  `ffmpeg -list_devices true -f dshow -i dummy` (empty: the first one). With sox it is `AUDIODEV`.
+- Stopping asks the recorder to finish the file, so it is complete; closing VS Code while recording does the same.
+- Recordings are mono at 48 kHz (WAV: 16-bit PCM), the format **Decode Audio Message** reads.
+
+## Text as sound
+
+**Play Text as Sound**, **Save Text as Audio** and **Decode Audio Message** use the format of `audiomodem.py`, rewritten in JavaScript
+(`host/audiomodem.js`), so nothing needs installing: a WAV from either decodes in the other, and for the same
+message and id the WAV is byte for byte the same (`test/fixtures/audiomodem.json` holds vectors made with the Python).
+
+- Each packet is a chirp, then tones: 1800 Hz for a 0 bit, 2600 Hz for a 1. Reed-Solomon codes repair damaged bytes,
+  CRCs catch the rest, and the first packet holds the message's SHA-256: a decoded message is exact or isn't shown.
+- To send one: the receiving computer runs **Record Audio**; the sending one runs **Play Text as Sound** (it plays with
+  `afplay` on macOS, `paplay`, `pw-play` or `aplay` on Linux, PowerShell on Windows, or `ffplay`; **Cancel** on its
+  notification stops it). When the sound ends, stop recording and pick **Decode Message**. Slower speeds carry
+  better. **Save Text as Audio** writes the same sound to a WAV, to play later or send as a file.
+- Decoded text opens in a new editor; data that isn't text can be saved to a file.
+- Live send and receive (`audiomodem.py send` / `receive`, with ACKs and retries) aren't in the extension.
 
 ## How it works
 

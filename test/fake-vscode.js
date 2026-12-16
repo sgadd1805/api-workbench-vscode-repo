@@ -5,8 +5,8 @@ const path = require('path');
 
 function createFakeVscode() {
   const panels = [];
-  const calls = { openExternal: [], commands: [], errors: [], status: [] };
-  const answers = { open: null, save: null }; // what the next open / save dialog returns (fsPath or null)
+  const calls = { openExternal: [], commands: [], errors: [], status: [], statusItems: [], clipboard: [] };
+  const answers = { open: null, save: null, info: undefined, error: undefined, input: undefined, editor: null }; // what the next open / save dialog returns (fsPath or null), and the button info / error messages answer with
   const config = {}; // apiWorkbench.* settings: config.openLinksIn = 'browser' …
   const failingCommands = new Set(); // commands that reject, as when their extension isn't there
 
@@ -49,17 +49,45 @@ function createFakeVscode() {
   const vscode = {
     Uri,
     ViewColumn: { Active: -1, Beside: -2 },
+    StatusBarAlignment: { Left: 1, Right: 2 },
+    ProgressLocation: { Notification: 15 },
+    ThemeColor: class ThemeColor { constructor(id) { this.id = id; } },
     window: {
       createWebviewPanel,
       showOpenDialog: async (opts) => { calls.lastOpen = opts; return answers.open ? [Uri.file(answers.open)] : undefined; },
       showSaveDialog: async (opts) => { calls.lastSave = opts; return answers.save ? Uri.file(answers.save) : undefined; },
-      showErrorMessage: (m) => { calls.errors.push(m); },
-      showInformationMessage: async (m) => { calls.info = [...(calls.info || []), m]; return undefined; },
+      showErrorMessage: async (m) => { calls.errors.push(m); return answers.error; },
+      showInformationMessage: async (m) => { calls.info = [...(calls.info || []), m]; return answers.info; },
+      createStatusBarItem: (alignment, priority) => {
+        const item = { alignment, priority, text: '', shown: false, disposed: false, show() { item.shown = true; }, hide() { item.shown = false; }, dispose() { item.disposed = true; } };
+        calls.statusItems.push(item);
+        return item;
+      },
       // answers.warning: the button a modal warning answers with (undefined = Cancel)
       showWarningMessage: async (m, ...rest) => { calls.warnings = [...(calls.warnings || []), { message: m, rest }]; return rest[0]?.modal ? answers.warning : undefined; },
       setStatusBarMessage: (m) => { calls.status.push(m); return { dispose() {} }; },
+      // calls.tokens: each progress's cancellation token; token.cancel() plays the user clicking Cancel.
+      withProgress: async (options, task) => {
+        calls.progress = [...(calls.progress || []), options.title];
+        const fns = [];
+        const token = { isCancellationRequested: false, cancellable: !!options.cancellable, onCancellationRequested: (fn) => { fns.push(fn); return { dispose() {} }; }, cancel() { token.isCancellationRequested = true; for (const fn of fns) fn(); } };
+        calls.tokens = [...(calls.tokens || []), token];
+        return task({ report() {} }, token);
+      },
+      showInputBox: async (opts) => { calls.lastInput = opts; return answers.input; },
+      // answers.editor: { text, selection: [start, end] } for the active editor, or null for none
+      get activeTextEditor() {
+        const e = answers.editor;
+        if (!e) return undefined;
+        const [start, end] = e.selection || [0, 0];
+        return { selection: { start, end, isEmpty: start === end }, document: { getText: (sel) => (sel ? e.text.slice(sel.start, sel.end) : e.text) } };
+      },
+      showTextDocument: async (doc, opts) => { calls.shown = [...(calls.shown || []), { doc, opts }]; return {}; },
     },
-    env: { openExternal: async (uri) => { calls.openExternal.push(uri.toString()); return true; } },
+    env: {
+      openExternal: async (uri) => { calls.openExternal.push(uri.toString()); return true; },
+      clipboard: { writeText: async (t) => { calls.clipboard.push(t); } },
+    },
     commands: {
       executeCommand: async (...a) => {
         calls.commands.push(a);
@@ -68,6 +96,7 @@ function createFakeVscode() {
     },
     workspace: {
       workspaceFolders: undefined,
+      openTextDocument: async (init) => ({ ...init, uri: Uri.parse('untitled:Untitled-1') }),
       getConfiguration: (section) => ({ get: (k, d) => (section === 'apiWorkbench' && k in config ? config[k] : d) }),
     },
   };

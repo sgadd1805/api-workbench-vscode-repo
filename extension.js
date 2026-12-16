@@ -9,12 +9,15 @@ const path = require('path');
 const vscode = require('vscode');
 const { startBackend } = require('./host/backend');
 const { resolveDataFolder } = require('./host/desktop');
+const { createRecorder } = require('./host/recorder');
+const { createAudioMessages } = require('./host/audiomessages');
 
 const SHARED_NOTICE = 'api-workbench.sharedNoticeShown';
 const NOT_FOUND_NOTICE = 'api-workbench.desktopNotFoundShown';
 
 let backend = null;
 let starting = null;
+let recorder = null;
 
 const dataSetting = () => vscode.workspace.getConfiguration('apiWorkbench').get('dataFolder', 'desktop');
 
@@ -78,6 +81,17 @@ function activate(context) {
   command('apiWorkbench.openNotes', (b) => { b.openMain(); return b.invoke('open-notes-window'); });
   command('apiWorkbench.showDataFolder', (b) => vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(b.dataDir)));
 
+  // Recording runs on its own (ffmpeg or sox from the extension host, host/recorder.js): no backend needed.
+  recorder = createRecorder({ vscode });
+  const run = (fn) => async () => { try { await fn(); } catch (err) { vscode.window.showErrorMessage(err.message); } };
+  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.recordAudio', run(() => recorder.start())));
+  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.stopRecording', run(() => recorder.stop())));
+  // Text sent as sound (audiomodem.py's format), from and to WAV files: no backend needed either.
+  const messages = createAudioMessages({ vscode });
+  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.decodeAudioMessage', (uri) => run(() => messages.decode(uri instanceof vscode.Uri ? uri : undefined))()));
+  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.encodeAudioMessage', run(() => messages.encode())));
+  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.playAudioMessage', run(() => messages.play())));
+
   // The activity bar's API Workbench view: empty, so VS Code shows its welcome buttons (package.json viewsWelcome).
   context.subscriptions.push(vscode.window.registerTreeDataProvider('apiWorkbench.home', { getChildren: () => [], getTreeItem: (x) => x }));
 
@@ -90,7 +104,8 @@ function activate(context) {
   }));
 }
 
-// Stops tasks, log sources, servers and the MCP server, as quitting the desktop app does.
-function deactivate() { backend?.stop(); }
+// Stops tasks, log sources, servers and the MCP server, as quitting the desktop app does, and finishes the
+// file of a recording under way.
+function deactivate() { backend?.stop(); return recorder?.stop(); }
 
 module.exports = { activate, deactivate };
