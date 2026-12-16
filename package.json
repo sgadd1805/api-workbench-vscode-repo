@@ -167,6 +167,6 @@
     "api-workbench": "github:sgadd1805/api_workbench#1d2a2b7ee9ac8a63cf0dad97fe55f30a3ca3d3fc"
   },
   "devDependencies": {
-    "@vscode/vsce": "4.0.0"
+    "@vscode/vsce": "4.1.1"
   }
 }
