@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- A shorter Marketplace description; the full documentation stays in the repository's README.
+
 ## 0.1.0
 
 First release.
