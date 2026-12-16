@@ -27,6 +27,22 @@ The **API Workbench** icon in the activity bar opens a view with the same action
 | `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** uses; empty for the system default. |
 | `apiWorkbench.audioMessageBaud` | `100` | Speed of **Play Text as Sound** and **Save Text as Audio** (50, 100, 200 or 400 bits per second); **Decode** tries it first, then the others. |
 
+## Privacy: what the extension uses
+
+- **The desktop app's data**, with `apiWorkbench.dataFolder` set to `desktop` (the default): its projects, history,
+  accounts and settings. To open the secrets in them, VS Code asks the system for the desktop app's key once: on
+  macOS a Keychain prompt for "api-workbench Safe Storage" (choose **Allow**, not **Always Allow**). The key is
+  then kept in VS Code's secret storage. Set the setting to `extension` to keep separate data and never ask.
+- **The microphone**, only while **Record Audio** is recording, through ffmpeg or sox; the system asks first.
+- **The speakers**, only while **Play Text as Sound** plays.
+- **The network**: the requests you send, to the hosts you choose. Servers it can run (mock server, proxy,
+  OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
+  turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
+- **Claude**: the app's optional "Ask Claude" and "Investigate" send the request and response to Anthropic through
+  your own Claude CLI. They are off until you turn them on in Settings.
+
+There is no telemetry: nothing is sent anywhere you haven't pointed it at.
+
 ## Recording audio
 
 VS Code doesn't give webviews the microphone, so **Record Audio** runs [ffmpeg](https://ffmpeg.org) from the

@@ -1,11 +1,15 @@
 {
   "name": "api-workbench-vscode",
-  "displayName": "API Workbench",
+  "displayName": "API Workbench for VS Code",
   "description": "API Workbench inside VS Code: build, send and debug HTTP, GraphQL, gRPC, WebSocket and SSE requests against your own services.",
   "version": "0.1.0",
   "publisher": "sgadd1805",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "galleryBanner": { "color": "#2563eb", "theme": "dark" },
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo#readme",
+  "bugs": { "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues" },
   "repository": {
     "type": "git",
     "url": "https://github.com/sgadd1805/api-workbench-vscode-repo"
@@ -157,7 +161,7 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "package": "vsce package --skip-license"
+    "package": "vsce package"
   },
   "dependencies": {
     "api-workbench": "github:sgadd1805/api_workbench#1d2a2b7ee9ac8a63cf0dad97fe55f30a3ca3d3fc"
