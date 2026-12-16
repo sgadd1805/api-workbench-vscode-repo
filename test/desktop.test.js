@@ -65,21 +65,51 @@ test('every sealed value in the folder is found: db.json, accounts.json and the 
   assert.deepEqual(sealedValues(dir).map((v) => c.open(v)).sort(), ['-----BEGIN PRIVATE KEY-----', 'mcp-token-123456789012345', 'pw', 'tok-DESKTOP']);
 });
 
+const STAMP = 'mac:20261030003008Z/20261030003008Z';
+const stampIs = (s) => async () => s;
+const kept = (secrets) => JSON.parse(secrets.map.get(CACHE));
+
 test('sharing: the desktop app\'s key is used once it opens everything, and kept so the Keychain is asked once', async () => {
   const dir = desktopFolder(chromiumCipher(KEY, 'darwin'));
   const secrets = memorySecrets();
   let asked = 0;
   const readKey = async () => { asked++; return KEY; };
-  const first = await resolveDataFolder({ setting: 'desktop', ownDir: '/own', secrets, platform: 'darwin', dir, readKey });
+  const opts = { setting: 'desktop', ownDir: '/own', secrets, platform: 'darwin', dir, readKey, readStamp: stampIs(STAMP) };
+  const first = await resolveDataFolder(opts);
   assert.deepEqual([first.shared, first.dir, asked], [true, dir, 1]);
-  assert.equal(secrets.map.get(CACHE), KEY.toString('hex'));
-  const again = await resolveDataFolder({ setting: 'desktop', ownDir: '/own', secrets, platform: 'darwin', dir, readKey });
+  assert.deepEqual(kept(secrets), { key: KEY.toString('hex'), stamp: STAMP });
+  const again = await resolveDataFolder(opts);
   assert.deepEqual([again.shared, asked], [true, 1], 'the kept key, no second prompt');
+});
+
+test('a kept key is used only while it is still the desktop app\'s: same stamp, or with no stamp, it opens the secrets there', async () => {
+  const empty = tmp('desktop-empty'); // nothing sealed yet: the secrets can't show a key is stale
+  const run = async ({ dir = empty, cache, stamp, key = KEY }) => {
+    const secrets = memorySecrets();
+    if (cache !== undefined) secrets.map.set(CACHE, cache);
+    let asked = 0;
+    const r = await resolveDataFolder({ setting: 'desktop', ownDir: '/own', secrets, platform: 'darwin', dir, readKey: async () => { asked++; return key; }, readStamp: stampIs(stamp) });
+    return { r, asked, secrets };
+  };
+  const old = macKeyFromPassword('old').toString('hex');
+  const same = await run({ cache: JSON.stringify({ key: old, stamp: STAMP }), stamp: STAMP });
+  assert.equal(same.asked, 0, 'same stamp: the kept key');
+
+  const reset = await run({ cache: JSON.stringify({ key: old, stamp: STAMP }), stamp: 'mac:20261201000000Z/20261201000000Z' });
+  assert.equal(reset.asked, 1, 'the desktop app has a new key: asked again, even with nothing sealed to check');
+  assert.deepEqual(kept(reset.secrets), { key: KEY.toString('hex'), stamp: 'mac:20261201000000Z/20261201000000Z' });
+
+  assert.equal((await run({ cache: old, stamp: null })).asked, 1, 'no stamp and nothing sealed: asked again');
+  assert.equal((await run({ cache: old, stamp: STAMP })).asked, 1, 'a key kept before stamps, nothing sealed: asked again');
+  const full = desktopFolder(chromiumCipher(KEY, 'darwin'));
+  assert.equal((await run({ dir: full, cache: KEY.toString('hex'), stamp: null })).asked, 0, 'no stamp, but it opens the secrets there');
+  const changed = await run({ dir: full, cache: JSON.stringify({ key: KEY.toString('hex'), stamp: STAMP }), stamp: 'mac:other' });
+  assert.equal(changed.asked, 1, 'a changed stamp wins over secrets that still open');
 });
 
 test('sharing is refused, never forced, when it would lose the desktop app\'s secrets', async () => {
   const dir = desktopFolder(chromiumCipher(KEY, 'darwin'));
-  const own = { setting: 'desktop', ownDir: '/own', secrets: memorySecrets(), platform: 'darwin', dir };
+  const own = { setting: 'desktop', ownDir: '/own', secrets: memorySecrets(), platform: 'darwin', dir, readStamp: stampIs(STAMP) };
   const refused = async (opts, why) => {
     const r = await resolveDataFolder({ ...own, ...opts });
     assert.deepEqual([r.shared, r.dir], [false, '/own']);
@@ -94,7 +124,7 @@ test('sharing is refused, never forced, when it would lose the desktop app\'s se
   const stale = memorySecrets(); stale.map.set(CACHE, macKeyFromPassword('old').toString('hex'));
   const r = await resolveDataFolder({ ...own, secrets: stale, readKey: async () => KEY });
   assert.equal(r.shared, true, 'a kept key that no longer fits is replaced by asking again');
-  assert.equal(stale.map.get(CACHE), KEY.toString('hex'));
+  assert.deepEqual(kept(stale), { key: KEY.toString('hex'), stamp: STAMP });
 });
 
 test('web links open in a VS Code tab; other schemes, the browser setting or no Simple Browser go outside', async () => {
@@ -112,7 +142,7 @@ test('web links open in a VS Code tab; other schemes, the browser setting or no 
 });
 
 // ---- a backend on the shared folder
-let fake, backend, main, dir;
+let fake, backend, main, dir, blocker; // blocker: holds a port, as the desktop app's MCP server would
 const cipher = chromiumCipher(KEY, 'darwin');
 const until = async (fn, ms = 3000) => { const end = Date.now() + ms; while (!fn()) { if (Date.now() > end) return false; await new Promise((r) => setTimeout(r, 20)); } return true; };
 
@@ -124,8 +154,10 @@ before(async () => {
   backend.openMain();
   main = fake.panels[0];
   main.send({ type: 'ready' });
+  blocker = require('net').createServer();
+  await new Promise((r) => blocker.listen(0, '127.0.0.1', r));
 });
-after(() => { backend.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => { backend.stop(); blocker.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('shared: the desktop app\'s secrets open, and the extension\'s are sealed so the desktop app can open them', async () => {
   assert.equal(backend.shared, true);
@@ -158,6 +190,26 @@ test('shared: a change the desktop app saves reloads the main page; the extensio
   fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify(db)); // as the desktop app saves
   assert.ok(await until(() => reloads === 1), 'reloaded');
   assert.match(fake.calls.status.at(-1), /reloaded with changes from the desktop app/);
+});
+
+test('shared: a desktop save that lands while the extension reads or saves still reloads the page', async () => {
+  let reloads = 0;
+  const win = backend.panels.all().find((w) => w.file === 'index.html');
+  const reload = win.reload.bind(win);
+  win.reload = () => { reloads++; return reload(); };
+  const db = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
+  db.db.projects[0].name = 'Pets (desktop, again)';
+  main.send({ type: 'ready' }); // the page the last test reloaded is listening again
+  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify(db)); // as the desktop app saves …
+  await fake.invoke(main, 'storage-get'); // … while the extension reads (this once took the file as its own)
+  assert.ok(await until(() => reloads === 1), 'reloaded');
+  main.send({ type: 'ready' }); // the reloaded page's bridge says it's listening
+});
+
+test('shared: a failed MCP start (the desktop app has the port) leaves mcp.json the desktop app\'s', async () => {
+  const r = await fake.invoke(main, 'mcp-start', { port: blocker.address().port, token: 'x'.repeat(32) });
+  assert.equal(r.value.ok, false);
+  assert.match(r.value.error, /already in use/);
 });
 
 test('shared: quitting leaves the desktop app\'s mcp.json in place', () => {

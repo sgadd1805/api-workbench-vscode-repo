@@ -1,7 +1,9 @@
 'use strict';
 // When the extension shares the desktop app's data folder (host/desktop.js):
 //   - db.json changed by the desktop app → the open main and Notes pages reload, so they show the change
-//     (and don't later save their older copy over it). The extension's own saves aren't taken for changes.
+//     (and don't later save their older copy over it). The extension's own saves aren't taken for changes:
+//     they are known by the digest of what it wrote, so a desktop save landing while the extension saves
+//     still counts as theirs.
 //   - quitting VS Code leaves the desktop app's mcp.json alone: API Workbench's MCP module removes it on quit
 //     whoever wrote it, which would cut the desktop app's MCP server off from its clients.
 const fs = require('fs');
@@ -9,27 +11,36 @@ const path = require('path');
 const crypto = require('crypto');
 
 const RELOADED = ['index.html', 'notes.html'];
+const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
-// → { close() }
-function watchSharedData({ vscode, ipc, panels, dir, debounceMs = 400 }) {
-  const file = path.join(dir, 'db.json');
-  const digest = () => { try { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'); } catch { return null; } };
-  let ours = digest(), busy = 0, timer = null;
+// What the extension writes: API Workbench saves db.json (and its other files) with main/fsutil.js's
+// replaceFile. main/storage.js takes that function when it loads, so it is wrapped here, when this file
+// loads (host/backend.js requires it before any API Workbench module).
+const written = []; // [{ file, digest }], the latest few
+{
+  const fsutil = require('api-workbench/main/fsutil.js');
+  const replaceFile = fsutil.replaceFile;
+  fsutil.replaceFile = function (file, data, ...rest) {
+    const out = replaceFile.call(this, file, data, ...rest);
+    written.push({ file: path.resolve(file), digest: sha256(data) });
+    if (written.length > 64) written.shift();
+    return out;
+  };
+}
+const wroteOurselves = (file, digest) => written.some((w) => w.file === file && w.digest === digest);
 
-  // storage-get can rewrite db.json too (bringing it in line with the encryption setting).
-  for (const channel of ['storage-get', 'storage-set']) {
-    ipc.wrap(channel, (fn) => async (e, ...args) => {
-      busy++;
-      try { return await fn(e, ...args); } finally { ours = digest(); busy--; }
-    });
-  }
+// → { close(), check() }
+function watchSharedData({ vscode, panels, dir, debounceMs = 400 }) {
+  const file = path.resolve(dir, 'db.json');
+  const digest = () => { try { return sha256(fs.readFileSync(file)); } catch { return null; } };
+  let seen = digest(), timer = null;
 
   const check = () => {
     timer = null;
-    if (busy) { timer = setTimeout(check, debounceMs); return; } // our own save is still being written
     const now = digest();
-    if (!now || now === ours) return;
-    ours = now;
+    if (!now || now === seen) return;
+    seen = now;
+    if (wroteOurselves(file, now)) return;
     const pages = panels.all().filter((w) => !w.isDestroyed() && RELOADED.includes(w.file));
     for (const w of pages) w.reload();
     if (pages.length) vscode.window.setStatusBarMessage?.('$(sync) API Workbench: reloaded with changes from the desktop app', 5000);
@@ -52,7 +63,9 @@ function watchSharedData({ vscode, ipc, panels, dir, debounceMs = 400 }) {
 function guardDesktopMcp(ipc, dir) {
   const file = path.join(dir, 'mcp.json');
   let ours = false;
-  ipc.wrap('mcp-start', (fn) => async (...a) => { const r = await fn(...a); ours = true; return r; });
+  // A start that failed (the port is the desktop app's, as when both start it from the shared setting) leaves
+  // the server, and mcp.json, theirs.
+  ipc.wrap('mcp-start', (fn) => async (...a) => { const r = await fn(...a); if (r?.ok) ours = true; return r; });
   ipc.wrap('mcp-stop', (fn) => async (...a) => { const r = await fn(...a); ours = false; return r; });
   return {
     around(quit) {

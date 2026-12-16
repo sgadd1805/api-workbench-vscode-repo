@@ -24,7 +24,7 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   await install(vscode, { userDataDir, secrets, state, panels, cipher });
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
   require('./login').register(ipc, vscode); // after main/login.js and main/claude.js: replaces their login-window channels
-  const sync = shared ? watchSharedData({ vscode, ipc, panels, dir: userDataDir }) : null;
+  const sync = shared ? watchSharedData({ vscode, panels, dir: userDataDir }) : null;
   const mcp = shared ? guardDesktopMcp(ipc, userDataDir) : null;
   const winMod = require('api-workbench/main/windows.js');
   const { windows, alive } = winMod;

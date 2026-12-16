@@ -92,6 +92,26 @@ async function readDesktopKey(dir, platform = process.platform) {
   return null;
 }
 
+// What identifies the desktop app's key without reading it: on macOS the Keychain item's creation and
+// modification dates (reading attributes asks no question), on Windows a digest of the wrapped key in Local
+// State. A new key changes it. → string | null (no key, or it couldn't be read)
+async function readKeyStamp(dir, platform = process.platform) {
+  if (platform === 'darwin') {
+    try {
+      const { stdout } = await run('security', ['find-generic-password', '-s', `${APP} Safe Storage`, '-a', `${APP} Key`]);
+      const dates = ['cdat', 'mdat'].map((a) => new RegExp(`"${a}"<timedate>=\\S+\\s+"([^"\\\\]+)`).exec(stdout)?.[1]);
+      return dates.every(Boolean) ? `mac:${dates.join('/')}` : null;
+    } catch { return null; }
+  }
+  if (platform === 'win32') {
+    try {
+      const wrapped = JSON.parse(fs.readFileSync(path.join(dir, 'Local State'), 'utf8'))?.os_crypt?.encrypted_key;
+      return wrapped ? `win:${crypto.createHash('sha256').update(String(wrapped)).digest('hex')}` : null;
+    } catch { return null; }
+  }
+  return null;
+}
+
 function run(cmd, args) {
   return new Promise((resolve, reject) => {
     execFile(cmd, args, { timeout: 120000 }, (err, stdout, stderr) => (err ? reject(Object.assign(err, { stderr })) : resolve({ stdout, stderr })));
@@ -135,19 +155,29 @@ const opensAll = (cipher, values) => values.every((v) => { try { cipher.open(v);
 // Where the extension keeps its data. setting: 'desktop' (share the desktop app's) | 'extension'.
 // → { dir, shared: true, cipher } | { dir: ownDir, shared: false, reason? }
 // onAsk(): called just before the OS is asked for the key (macOS then shows a Keychain prompt).
-async function resolveDataFolder({ setting, ownDir, secrets, platform = process.platform, dir = desktopDataDir(platform), readKey = readDesktopKey, onAsk = () => {} }) {
+// The kept key: { key (hex), stamp } as stored, or a plain hex key as kept before stamps (no stamp).
+function parseCache(text) {
+  if (/^[0-9a-f]+$/i.test(text || '')) return { key: text, stamp: null };
+  try { const c = JSON.parse(text); return /^[0-9a-f]+$/i.test(c?.key || '') ? { key: c.key, stamp: c.stamp ?? null } : null; } catch { return null; }
+}
+
+async function resolveDataFolder({ setting, ownDir, secrets, platform = process.platform, dir = desktopDataDir(platform),
+  readKey = readDesktopKey, readStamp = readKeyStamp, onAsk = () => {} }) {
   const own = (reason) => ({ dir: ownDir, shared: false, reason });
   if (setting === 'extension') return own();
   if (!fs.existsSync(dir)) return own(`The desktop app's data folder (${dir}) wasn't found`);
   if (!SUPPORTED.has(platform)) return own('Sharing the desktop app\'s data works on macOS and Windows only');
   const values = sealedValues(dir);
+  const stamp = await readStamp(dir, platform).catch(() => null);
 
-  // The key VS Code kept from last time, if it still opens everything (one Keychain prompt in all, not per start).
-  let cached = null;
-  try { cached = await secrets?.get(CACHE); } catch { /* ask the OS */ }
-  if (/^[0-9a-f]+$/i.test(cached || '')) {
-    const cipher = chromiumCipher(Buffer.from(cached, 'hex'), platform);
-    if (opensAll(cipher, values)) return { dir, shared: true, cipher };
+  // The key VS Code kept from last time (one Keychain prompt in all, not one per start), if it is still the
+  // desktop app's: its stamp matches, or, with no stamp to go by, it opens the secrets there. With neither (no
+  // stamp and nothing sealed yet) nothing shows it's still the right key: the OS is asked again.
+  const cached = parseCache(await Promise.resolve(secrets?.get(CACHE)).catch(() => null));
+  if (cached) {
+    const cipher = chromiumCipher(Buffer.from(cached.key, 'hex'), platform);
+    const current = stamp && cached.stamp ? stamp === cached.stamp : values.length > 0;
+    if (current && opensAll(cipher, values)) return { dir, shared: true, cipher };
   }
 
   let key;
@@ -155,8 +185,8 @@ async function resolveDataFolder({ setting, ownDir, secrets, platform = process.
   if (!key) return own('The desktop app has no encryption key yet: open it once, then reload this window');
   const cipher = chromiumCipher(key, platform);
   if (!opensAll(cipher, values)) return own('The desktop app\'s key doesn\'t open its saved secrets');
-  try { await secrets?.store(CACHE, key.toString('hex')); } catch { /* asked again next time */ }
+  try { await secrets?.store(CACHE, JSON.stringify({ key: key.toString('hex'), stamp })); } catch { /* asked again next time */ }
   return { dir, shared: true, cipher };
 }
 
-module.exports = { desktopDataDir, chromiumCipher, macKeyFromPassword, readDesktopKey, sealedValues, resolveDataFolder, CACHE };
+module.exports = { desktopDataDir, chromiumCipher, macKeyFromPassword, readDesktopKey, readKeyStamp, sealedValues, resolveDataFolder, CACHE };
