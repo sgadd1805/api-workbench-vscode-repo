@@ -189,6 +189,31 @@ test('a dismissed message box answers its Cancel / No button, as Electron does',
   assert.equal(await ask({ message: 'm', buttons: ['OK'] }), 0);
 });
 
+test('debugging tools: a stateful mock stores, shows and resets; a file goes out as the body', async () => {
+  const pet = { contentType: 'application/json', body: '{"name":"Rex"}' };
+  const routes = [
+    { method: 'POST', path: '/pets', summary: '', responses: { 201: pet } },
+    { method: 'GET', path: '/pets/{id}', summary: '', responses: { 200: pet, 404: { contentType: null, body: null } } },
+  ];
+  const started = await fake.invoke(main, 'mock-start', { id: 'm-dbg', routes, stateful: true });
+  assert.equal(started.ok, true, started.error);
+  try {
+    const url = started.value.url;
+    const file = path.join(dataDir, 'pet.json');
+    fs.writeFileSync(file, '{"name":"Fido"}');
+    const sent = await fake.invoke(main, 'do-fetch', { id: 'f-dbg', method: 'POST', url: `${url}/pets`, headers: { 'Content-Type': 'application/json' }, bodyFile: file });
+    assert.equal(sent.ok, true, sent.error);
+    assert.equal(sent.value.status, 201);
+    assert.equal(JSON.parse(sent.value.body).name, 'Fido', 'the file was the body');
+    const state = await fake.invoke(main, 'mock-state', 'm-dbg');
+    assert.deepEqual(state.value.store.map((s) => s.count), [1]);
+    const reset = await fake.invoke(main, 'mock-reset', 'm-dbg');
+    assert.deepEqual(reset.value.store, []);
+  } finally {
+    await fake.invoke(main, 'mock-stop', 'm-dbg');
+  }
+});
+
 test('require(\'electron\') is answered only for API Workbench\'s own files', () => {
   assert.throws(() => require('electron'), /Cannot find module 'electron'/);
 });

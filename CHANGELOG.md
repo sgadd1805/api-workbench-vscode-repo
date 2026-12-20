@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Updated to the latest API Workbench (7ffc026), with its new debugging tools:
+  - File bodies: send a file as the body, or as parts of a multipart form.
+  - History: send a past request again with one change.
+  - Fuzz from spec: send edge-case values to each operation in an OpenAPI spec and list the problems.
+  - The mock server can keep state, with Reset and a view of what it has stored.
+  - Runner breakpoints: pause before a request, step through, and change values before sending.
+
 ## 0.1.1
 
 - A shorter Marketplace description; the full documentation stays in the repository's README.
