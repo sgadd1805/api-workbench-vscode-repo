@@ -14,8 +14,8 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
-const { openLink } = require('./browser');
 const { sealedValues } = require('./desktop');
+const { openLink } = require('./browser');
 
 const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
 const KEY_NAME = 'api-workbench.safeStorageKey';
