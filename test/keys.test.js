@@ -2,7 +2,9 @@
 // safeStorage's key (host/electron.js), in a process of its own: install() sets the module's one key.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 const { createFakeVscode, memorySecrets } = require('./fake-vscode');
 const { install, electron } = require('../host/electron');
 
@@ -45,6 +47,32 @@ test('a keychain that doesn\'t give the key back never gets a new one silently, 
   assert.throws(() => safeStorage.decryptString(sealedBefore), /encryption key isn't available/);
   assert.match(fake.calls.warnings.at(-1).message, /couldn't read its encryption key/);
   assert.equal(fake.calls.warnings.at(-1).rest[0], 'Make a new key');
+});
+
+test('saved secrets and no key: it doesn\'t open, so they aren\'t blanked, and opens once the keychain gives the key', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-keys-'));
+  try {
+    const secrets = memorySecrets(), state = memento();
+    const start = () => install(createFakeVscode().vscode, { userDataDir: dir, secrets, state, panels: null });
+    await start();
+    const sealed = electron.safeStorage.encryptString('tok-old').toString('base64');
+    fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({ db: { projects: [{ auth: { token: { $secret: sealed } } }] } }));
+    const hex = secrets.map.get(KEY);
+    const { get } = secrets;
+
+    secrets.map.delete(KEY); // answers nothing
+    await assert.rejects(start(), /encryption key/);
+    secrets.get = async () => { throw new Error('locked'); };
+    await assert.rejects(start(), /encryption key/);
+    secrets.get = get;
+    state.map.clear(); // not remembered as made: the saved secrets show it was
+    await assert.rejects(start(), /encryption key/);
+    assert.equal(secrets.map.has(KEY), false, 'no new key replaced it');
+
+    secrets.map.set(KEY, hex);
+    await start();
+    assert.equal(electron.safeStorage.decryptString(Buffer.from(sealed, 'base64')), 'tok-old');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('the user can choose to make a new key', async () => {

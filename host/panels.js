@@ -84,6 +84,7 @@ function createPanels({ vscode, ipc, extensionPath }) {
       this.panel = null;
       this.file = null;
       this.ready = false;
+      this.loads = 0; // how many times the page was loaded: tells one load's messages from the next's
       this.queue = []; // events sent before the page's bridge said it's listening
       this.webContents = new WebContents(this);
       open.add(this);
@@ -105,8 +106,11 @@ function createPanels({ vscode, ipc, extensionPath }) {
         this.panel.onDidDispose(() => { this.destroyed = true; open.delete(this); this.emit('closed'); });
       }
       this.ready = false;
+      this.loads++;
       try {
-        this.panel.webview.html = pageHtml(vscode, this.panel.webview, bridgeFile, this.file, qs);
+        // VS Code ignores HTML equal to what the panel already shows, so each load's is made different: without
+        // that a reload does nothing, and the page waits forever for a host that waits for its 'ready'.
+        this.panel.webview.html = `${pageHtml(vscode, this.panel.webview, bridgeFile, this.file, qs)}\n<!-- load ${this.loads} -->`;
       } catch (err) {
         this.panel.webview.html = `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><p>${attr(err.message)}</p>`;
         return Promise.reject(err);
@@ -122,6 +126,11 @@ function createPanels({ vscode, ipc, extensionPath }) {
     }
 
     receive(m) {
+      // Until the new page says it's ready, only the one it replaces can be talking. Its last save would put its
+      // older copy over the change it is being reloaded for.
+      if (!this.ready && m?.type !== 'ready') return;
+      const load = this.loads;
+      const answer = (message) => { if (load === this.loads) this.post(message); }; // ids start again with each load
       const event = { sender: this.webContents, senderFrame: { url: this.webContents.getURL() } };
       if (m?.type === 'ready') {
         this.ready = true;
@@ -129,15 +138,15 @@ function createPanels({ vscode, ipc, extensionPath }) {
       } else if (m?.type === 'invoke') {
         const args = Array.isArray(m.args) ? m.args : [];
         (channels.invoke.has(m.channel) ? ipc.invoke(event, m.channel, args) : Promise.reject(refused(m.channel)))
-          .then((value) => this.post({ type: 'result', id: m.id, ok: true, value: pack(value) }))
-          .catch((err) => this.post({ type: 'result', id: m.id, ok: false, error: err.message }));
+          .then((value) => answer({ type: 'result', id: m.id, ok: true, value: pack(value) }))
+          .catch((err) => answer({ type: 'result', id: m.id, ok: false, error: err.message }));
       } else if (m?.type === 'send') {
         if (channels.send.has(m.channel)) ipc.send(event, m.channel, Array.isArray(m.args) ? m.args : []);
       } else if (m?.type === 'alert') {
         vscode.window.showWarningMessage(String(m.message ?? ''));
       } else if (m?.type === 'confirm') {
         Promise.resolve(vscode.window.showWarningMessage(String(m.message ?? ''), { modal: true }, 'OK'))
-          .then((choice) => this.post({ type: 'confirmed', id: m.id, ok: choice === 'OK' }));
+          .then((choice) => answer({ type: 'confirmed', id: m.id, ok: choice === 'OK' }));
       }
     }
 

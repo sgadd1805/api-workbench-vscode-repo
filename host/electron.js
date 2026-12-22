@@ -15,6 +15,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
 const { openLink } = require('./browser');
+const { sealedValues } = require('./desktop');
 
 const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
 const KEY_NAME = 'api-workbench.safeStorageKey';
@@ -143,13 +144,17 @@ BrowserWindow.getAllWindows = () => panels.all();
 // The extension's key for safeStorage: made once and kept in SecretStorage (the OS keychain). globalState
 // remembers that it was made, so a keychain that answers nothing (locked, or access refused) never leads to a
 // new key replacing it, which would leave every secret sealed so far unreadable. Then the key is null (secrets
-// can't be opened or sealed) and the user decides: try again after a restart, or make a new key.
+// can't be opened or sealed) and the user decides: try again, or make a new key. Secrets already saved in the
+// data folder say the same as the flag: they were sealed with a key that isn't here now.
 const KEY_MADE = 'api-workbench.safeStorageKeyMade';
+const hasSealed = () => sealedValues(userData).length > 0;
 const isKey = (hex) => typeof hex === 'string' && /^[0-9a-f]{64}$/i.test(hex);
 async function loadKey(secrets, state) {
-  const hex = await secrets.get(KEY_NAME);
+  const madeBefore = !!state?.get(KEY_MADE) || hasSealed();
+  let hex = null;
+  try { hex = await secrets.get(KEY_NAME); } catch (err) { if (!madeBefore) throw err; }
   if (isKey(hex)) { if (state && !state.get(KEY_MADE)) await state.update(KEY_MADE, true); return Buffer.from(hex, 'hex'); }
-  if (state?.get(KEY_MADE)) { keyMissing = true; offerNewKey(secrets); return null; }
+  if (madeBefore) { keyMissing = true; offerNewKey(secrets); return null; }
   const made = crypto.randomBytes(32).toString('hex');
   await secrets.store(KEY_NAME, made);
   await state?.update(KEY_MADE, true);
@@ -158,9 +163,11 @@ async function loadKey(secrets, state) {
 
 const NEW_KEY = 'Make a new key';
 function offerNewKey(secrets) {
+  const next = hasSealed() ? 'It hasn\'t opened, so that they aren\'t lost. Unlock the keychain or allow VS Code access to it, then open API Workbench again. '
+    : 'Allow VS Code access to the keychain and reload the window. ';
   Promise.resolve(vscode.window.showWarningMessage(
     'API Workbench couldn\'t read its encryption key from the keychain, so saved secrets (tokens, passwords) can\'t be '
-    + 'opened. Allow VS Code access to the keychain and reload the window. If the key is gone for good, make a new one: '
+    + `opened. ${next}If the key is gone for good, make a new one: `
     + 'secrets saved with the old key are then lost and need entering again.', NEW_KEY,
   )).then(async (choice) => {
     if (choice !== NEW_KEY) return;
@@ -200,6 +207,8 @@ async function install(vscodeApi, { userDataDir, secrets, state, panels: windowP
     if (keyMissing) offerNewKey(secrets);
   }
   hook();
+  // API Workbench's storage turns a secret it can't open into '' and saves, so it must not open these.
+  if (keyMissing && hasSealed()) throw Object.assign(new Error('its encryption key couldn\'t be read from the keychain'), { shown: true });
   return electron;
 }
 
