@@ -1,0 +1,229 @@
+{
+  "name": "workbench-postgres",
+  "displayName": "Workbench Postgres (Read-Only)",
+  "description": "Run SQL from the editor against Postgres in a read-only transaction the server enforces, and compare results before and after a job.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo/tree/main/plugins/postgres#readme",
+  "bugs": {
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo",
+    "directory": "plugins/postgres"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "postgres",
+    "postgresql",
+    "sql",
+    "read-only",
+    "database"
+  ],
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onLanguage:sql"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "workbenchPostgres.run",
+        "title": "Run Query",
+        "category": "Workbench Postgres",
+        "icon": "$(play)"
+      },
+      {
+        "command": "workbenchPostgres.addConnection",
+        "title": "Add Connection…",
+        "category": "Workbench Postgres",
+        "icon": "$(add)"
+      },
+      {
+        "command": "workbenchPostgres.select",
+        "title": "Use Connection",
+        "category": "Workbench Postgres"
+      },
+      {
+        "command": "workbenchPostgres.setPassword",
+        "title": "Set Password…",
+        "category": "Workbench Postgres"
+      },
+      {
+        "command": "workbenchPostgres.test",
+        "title": "Test Connection",
+        "category": "Workbench Postgres"
+      },
+      {
+        "command": "workbenchPostgres.saveCsv",
+        "title": "Save Result as CSV…",
+        "category": "Workbench Postgres"
+      },
+      {
+        "command": "workbenchPostgres.openJson",
+        "title": "Open Result as JSON",
+        "category": "Workbench Postgres"
+      },
+      {
+        "command": "workbenchPostgres.keepResult",
+        "title": "Keep Result to Compare",
+        "category": "Workbench Postgres"
+      },
+      {
+        "command": "workbenchPostgres.compareWithKept",
+        "title": "Compare With Kept Result…",
+        "category": "Workbench Postgres"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "workbenchPostgres.run",
+          "when": "editorLangId == sql",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "workbenchPostgres.run",
+          "when": "editorLangId == sql",
+          "group": "workbenchPostgres"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "workbenchPostgres.addConnection",
+          "when": "view == workbenchPostgres.connections",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "workbenchPostgres.test",
+          "when": "view == workbenchPostgres.connections",
+          "group": "1"
+        },
+        {
+          "command": "workbenchPostgres.setPassword",
+          "when": "view == workbenchPostgres.connections",
+          "group": "1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "workbenchPostgres.run",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "editorTextFocus && editorLangId == sql"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "workbenchPostgres",
+          "title": "Workbench Postgres",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "workbenchPostgres": [
+        {
+          "id": "workbenchPostgres.connections",
+          "name": "Connections"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "workbenchPostgres.connections",
+        "contents": "Queries run read-only: nothing here can change data.\n[Add Connection](command:workbenchPostgres.addConnection)"
+      }
+    ],
+    "configuration": {
+      "title": "Workbench Postgres (Read-Only)",
+      "properties": {
+        "workbenchPostgres.connections": {
+          "type": "array",
+          "scope": "machine",
+          "default": [],
+          "markdownDescription": "Databases; **Add Connection** fills this in. Passwords are kept in VS Code's secret storage, not here. `passwordCommand` is a command that prints one instead.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "host",
+              "database",
+              "schema",
+              "user"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "port": {
+                "type": "number",
+                "default": 5432
+              },
+              "database": {
+                "type": "string"
+              },
+              "schema": {
+                "type": "string"
+              },
+              "user": {
+                "type": "string"
+              },
+              "tls": {
+                "enum": [
+                  "verify",
+                  "no-verify",
+                  "off"
+                ],
+                "default": "verify"
+              },
+              "caFile": {
+                "type": "string"
+              },
+              "passwordCommand": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "workbenchPostgres.rowLimit": {
+          "type": "number",
+          "default": 500,
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Most rows a query shows."
+        },
+        "workbenchPostgres.variables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "markdownDescription": "Values for `{{name}}` in queries. They are sent beside the SQL, never inside it. Others are asked for."
+        }
+      }
+    }
+  }
+}

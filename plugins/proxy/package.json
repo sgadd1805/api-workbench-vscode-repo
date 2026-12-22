@@ -1,0 +1,266 @@
+{
+  "name": "workbench-proxy",
+  "displayName": "Workbench Proxy",
+  "description": "Record the HTTP(S) requests other programs make, pause and edit them at breakpoints, and serve recorded responses from a local mock.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo/tree/main/plugins/proxy#readme",
+  "bugs": {
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo",
+    "directory": "plugins/proxy"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Testing"
+  ],
+  "keywords": [
+    "proxy",
+    "http",
+    "https",
+    "intercept",
+    "mock"
+  ],
+  "main": "dist/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "workbenchProxy.start",
+        "title": "Start Proxy",
+        "category": "Workbench Proxy",
+        "icon": "$(play)"
+      },
+      {
+        "command": "workbenchProxy.stop",
+        "title": "Stop Proxy",
+        "category": "Workbench Proxy",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "workbenchProxy.terminal",
+        "title": "Open Terminal Through Proxy",
+        "category": "Workbench Proxy",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "workbenchProxy.open",
+        "title": "Open",
+        "category": "Workbench Proxy"
+      },
+      {
+        "command": "workbenchProxy.copyCurl",
+        "title": "Copy as cURL",
+        "category": "Workbench Proxy",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "workbenchProxy.clear",
+        "title": "Clear Traffic",
+        "category": "Workbench Proxy",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "workbenchProxy.forward",
+        "title": "Forward",
+        "category": "Workbench Proxy",
+        "icon": "$(debug-continue)"
+      },
+      {
+        "command": "workbenchProxy.edit",
+        "title": "Edit…",
+        "category": "Workbench Proxy",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "workbenchProxy.drop",
+        "title": "Drop",
+        "category": "Workbench Proxy",
+        "icon": "$(close)"
+      },
+      {
+        "command": "workbenchProxy.forwardEdited",
+        "title": "Send Edited Request",
+        "category": "Workbench Proxy"
+      },
+      {
+        "command": "workbenchProxy.serveRecorded",
+        "title": "Serve Recorded Responses…",
+        "category": "Workbench Proxy"
+      },
+      {
+        "command": "workbenchProxy.stopMock",
+        "title": "Stop Serving",
+        "category": "Workbench Proxy",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "workbenchProxy.copyMockUrl",
+        "title": "Copy Address",
+        "category": "Workbench Proxy",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "workbenchProxy.exportCa",
+        "title": "Export CA Certificate…",
+        "category": "Workbench Proxy"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "workbenchProxy.start",
+          "when": "view == workbenchProxy.traffic && !workbenchProxy.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "workbenchProxy.stop",
+          "when": "view == workbenchProxy.traffic && workbenchProxy.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "workbenchProxy.terminal",
+          "when": "view == workbenchProxy.traffic",
+          "group": "navigation@2"
+        },
+        {
+          "command": "workbenchProxy.clear",
+          "when": "view == workbenchProxy.traffic",
+          "group": "navigation@3"
+        },
+        {
+          "command": "workbenchProxy.serveRecorded",
+          "when": "view == workbenchProxy.traffic",
+          "group": "1"
+        },
+        {
+          "command": "workbenchProxy.exportCa",
+          "when": "view == workbenchProxy.traffic",
+          "group": "1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "workbenchProxy.copyCurl",
+          "when": "view == workbenchProxy.traffic && viewItem == exchange",
+          "group": "inline@1"
+        },
+        {
+          "command": "workbenchProxy.forward",
+          "when": "view == workbenchProxy.traffic && viewItem == paused",
+          "group": "inline@1"
+        },
+        {
+          "command": "workbenchProxy.edit",
+          "when": "view == workbenchProxy.traffic && viewItem == paused",
+          "group": "inline@2"
+        },
+        {
+          "command": "workbenchProxy.drop",
+          "when": "view == workbenchProxy.traffic && viewItem == paused",
+          "group": "inline@3"
+        },
+        {
+          "command": "workbenchProxy.copyMockUrl",
+          "when": "view == workbenchProxy.traffic && viewItem == mock",
+          "group": "inline@1"
+        },
+        {
+          "command": "workbenchProxy.stopMock",
+          "when": "view == workbenchProxy.traffic && viewItem == mock",
+          "group": "inline@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "workbenchProxy.open",
+          "when": "false"
+        },
+        {
+          "command": "workbenchProxy.copyCurl",
+          "when": "false"
+        },
+        {
+          "command": "workbenchProxy.forward",
+          "when": "false"
+        },
+        {
+          "command": "workbenchProxy.edit",
+          "when": "false"
+        },
+        {
+          "command": "workbenchProxy.drop",
+          "when": "false"
+        },
+        {
+          "command": "workbenchProxy.stopMock",
+          "when": "false"
+        },
+        {
+          "command": "workbenchProxy.copyMockUrl",
+          "when": "false"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "workbenchProxy",
+          "title": "Workbench Proxy",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "workbenchProxy": [
+        {
+          "id": "workbenchProxy.traffic",
+          "name": "Traffic"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "workbenchProxy.traffic",
+        "contents": "See what a program sends and gets back.\n[Open Terminal Through Proxy](command:workbenchProxy.terminal)\n[Start Proxy](command:workbenchProxy.start)"
+      }
+    ],
+    "configuration": {
+      "title": "Workbench Proxy",
+      "properties": {
+        "workbenchProxy.port": {
+          "type": "number",
+          "default": 8899,
+          "description": "Port of the proxy. It listens on this computer only."
+        },
+        "workbenchProxy.decryptHttps": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show what is inside HTTPS. The proxy signs certificates with its own authority, made on this computer; the program must trust it. **Open Terminal Through Proxy** sets that up for Node, Python and curl, in that terminal only."
+        },
+        "workbenchProxy.breakpoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Requests to pause: part of the URL, with a method in front if you like, such as `POST /orders`."
+        }
+      }
+    }
+  }
+}

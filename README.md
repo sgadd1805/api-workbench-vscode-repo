@@ -128,6 +128,10 @@ To update to a newer version of the app, change the commit in `package.json` and
 - **MCP:** if the desktop app's MCP server is also running on the same port, pick another port in one of them.
   With shared data both read the same MCP setting, so run the MCP server from one of them only.
 
+## Single-feature plugins
+
+[`plugins/`](plugins) holds seven smaller plugins, each one feature of the app in VS Code's own editor and sidebar.
+
 ## Developing
 
 ```bash

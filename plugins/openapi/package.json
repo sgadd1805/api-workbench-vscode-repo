@@ -1,0 +1,205 @@
+{
+  "name": "workbench-openapi",
+  "displayName": "Workbench OpenAPI",
+  "description": "Run a mock server from an OpenAPI or Swagger file, with stored data and faults, and find breaking changes since any git revision.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo/tree/main/plugins/openapi#readme",
+  "bugs": {
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo",
+    "directory": "plugins/openapi"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing",
+    "Linters"
+  ],
+  "keywords": [
+    "openapi",
+    "swagger",
+    "mock",
+    "breaking changes",
+    "api"
+  ],
+  "main": "dist/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Comparing with git runs git in the folder."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "workbenchOpenapi.startMock",
+        "title": "Start Mock Server",
+        "category": "Workbench OpenAPI",
+        "icon": "$(play)"
+      },
+      {
+        "command": "workbenchOpenapi.stopMock",
+        "title": "Stop Mock Server",
+        "category": "Workbench OpenAPI",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "workbenchOpenapi.copyUrl",
+        "title": "Copy Address",
+        "category": "Workbench OpenAPI",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "workbenchOpenapi.setAnswer",
+        "title": "Choose Answer…",
+        "category": "Workbench OpenAPI"
+      },
+      {
+        "command": "workbenchOpenapi.setFaults",
+        "title": "Set Faults…",
+        "category": "Workbench OpenAPI"
+      },
+      {
+        "command": "workbenchOpenapi.resetData",
+        "title": "Clear Stored Data",
+        "category": "Workbench OpenAPI"
+      },
+      {
+        "command": "workbenchOpenapi.showRequests",
+        "title": "Show Requests",
+        "category": "Workbench OpenAPI",
+        "icon": "$(output)"
+      },
+      {
+        "command": "workbenchOpenapi.checkChanges",
+        "title": "Find Breaking Changes…",
+        "category": "Workbench OpenAPI",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "workbenchOpenapi.clearProblems",
+        "title": "Clear Breaking-Change Problems",
+        "category": "Workbench OpenAPI"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "workbenchOpenapi.startMock",
+          "when": "resourceExtname =~ /^\\.(ya?ml|json)$/ && resourceFilename =~ /openapi|swagger|api|spec/i",
+          "group": "workbenchOpenapi"
+        },
+        {
+          "command": "workbenchOpenapi.checkChanges",
+          "when": "resourceExtname =~ /^\\.(ya?ml|json)$/ && resourceFilename =~ /openapi|swagger|api|spec/i",
+          "group": "workbenchOpenapi"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "workbenchOpenapi.startMock",
+          "when": "view == workbenchOpenapi.mocks",
+          "group": "navigation@1"
+        },
+        {
+          "command": "workbenchOpenapi.showRequests",
+          "when": "view == workbenchOpenapi.mocks",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "workbenchOpenapi.copyUrl",
+          "when": "view == workbenchOpenapi.mocks && viewItem == mock",
+          "group": "inline@1"
+        },
+        {
+          "command": "workbenchOpenapi.stopMock",
+          "when": "view == workbenchOpenapi.mocks && viewItem == mock",
+          "group": "inline@2"
+        },
+        {
+          "command": "workbenchOpenapi.setFaults",
+          "when": "view == workbenchOpenapi.mocks && viewItem == mock",
+          "group": "1"
+        },
+        {
+          "command": "workbenchOpenapi.resetData",
+          "when": "view == workbenchOpenapi.mocks && viewItem == mock",
+          "group": "1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "workbenchOpenapi.setAnswer",
+          "when": "false"
+        },
+        {
+          "command": "workbenchOpenapi.stopMock",
+          "when": "workbenchOpenapi.running"
+        },
+        {
+          "command": "workbenchOpenapi.copyUrl",
+          "when": "workbenchOpenapi.running"
+        },
+        {
+          "command": "workbenchOpenapi.setFaults",
+          "when": "workbenchOpenapi.running"
+        },
+        {
+          "command": "workbenchOpenapi.resetData",
+          "when": "workbenchOpenapi.running"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "workbenchOpenapi",
+          "title": "Workbench OpenAPI",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "workbenchOpenapi": [
+        {
+          "id": "workbenchOpenapi.mocks",
+          "name": "Mock Servers"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "workbenchOpenapi.mocks",
+        "contents": "No mock server is running.\n[Start from an OpenAPI File](command:workbenchOpenapi.startMock)\n[Find Breaking Changes](command:workbenchOpenapi.checkChanges)"
+      }
+    ],
+    "configuration": {
+      "title": "Workbench OpenAPI",
+      "properties": {
+        "workbenchOpenapi.port": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "Port of a mock server; 0 picks a free one. When the port is taken, a free one is used."
+        },
+        "workbenchOpenapi.stateful": {
+          "type": "boolean",
+          "default": true,
+          "description": "Remember what clients POST, PUT, PATCH and DELETE, so a later GET returns it. Off: always answer with the examples."
+        }
+      }
+    }
+  }
+}

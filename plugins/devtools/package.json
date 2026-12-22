@@ -1,0 +1,215 @@
+{
+  "name": "workbench-devtools",
+  "displayName": "Workbench Dev Tools",
+  "description": "Decode JWTs, convert Base64, URLs, JSON, XML and timestamps, hash text, query JSON and turn cURL into code, on the text you select.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo/tree/main/plugins/devtools#readme",
+  "bugs": {
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo",
+    "directory": "plugins/devtools"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Formatters",
+    "Other"
+  ],
+  "keywords": [
+    "jwt",
+    "base64",
+    "json",
+    "jsonpath",
+    "curl",
+    "hash"
+  ],
+  "main": "dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "workbenchDevtools.transform",
+        "title": "Transform Selection…",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.decodeJwt",
+        "title": "Decode JWT",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.hash",
+        "title": "Hash Selection…",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.convertTimestamp",
+        "title": "Convert Timestamp…",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.insertValue",
+        "title": "Insert Generated Value…",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.jsonPath",
+        "title": "Query JSON with JSONPath…",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.compareJson",
+        "title": "Compare JSON with Clipboard",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.curlToCode",
+        "title": "Convert cURL to Code…",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.base64Encode",
+        "title": "Base64 Encode",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.base64UrlEncode",
+        "title": "Base64 Encode (URL-safe)",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.base64Decode",
+        "title": "Base64 Decode",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.urlEncode",
+        "title": "URL Encode",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.urlDecode",
+        "title": "URL Decode",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.jsonFormat",
+        "title": "Format JSON",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.jsonMinify",
+        "title": "Minify JSON",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.jsonSortKeys",
+        "title": "Sort JSON Keys",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.jsonEscape",
+        "title": "Escape as JSON String",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.jsonUnescape",
+        "title": "Unescape JSON String",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.xmlFormat",
+        "title": "Format XML",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.removeBlankLines",
+        "title": "Remove Blank Lines",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.reverseLines",
+        "title": "Reverse Lines",
+        "category": "Workbench Dev Tools"
+      },
+      {
+        "command": "workbenchDevtools.dedupLines",
+        "title": "Remove Duplicate Lines",
+        "category": "Workbench Dev Tools"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "workbenchDevtools.menu",
+        "label": "Dev Tools"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "workbenchDevtools.menu",
+          "group": "9_workbench"
+        }
+      ],
+      "workbenchDevtools.menu": [
+        {
+          "command": "workbenchDevtools.transform",
+          "group": "1@1"
+        },
+        {
+          "command": "workbenchDevtools.decodeJwt",
+          "group": "1@2"
+        },
+        {
+          "command": "workbenchDevtools.hash",
+          "group": "1@3"
+        },
+        {
+          "command": "workbenchDevtools.convertTimestamp",
+          "group": "1@4"
+        },
+        {
+          "command": "workbenchDevtools.jsonPath",
+          "group": "2@1"
+        },
+        {
+          "command": "workbenchDevtools.compareJson",
+          "group": "2@2"
+        },
+        {
+          "command": "workbenchDevtools.curlToCode",
+          "group": "2@3"
+        },
+        {
+          "command": "workbenchDevtools.insertValue",
+          "group": "3@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Workbench Dev Tools",
+      "properties": {
+        "workbenchDevtools.hovers": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show what a JWT holds, and the date of a Unix timestamp, when the pointer is over it."
+        }
+      }
+    }
+  }
+}

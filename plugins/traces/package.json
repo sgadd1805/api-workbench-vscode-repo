@@ -1,0 +1,139 @@
+{
+  "name": "workbench-traces",
+  "displayName": "Workbench Traces",
+  "description": "A local OpenTelemetry receiver: run your app from a traced terminal and see its spans as a waterfall, with database calls and errors marked.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo/tree/main/plugins/traces#readme",
+  "bugs": {
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo",
+    "directory": "plugins/traces"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Visualization"
+  ],
+  "keywords": [
+    "opentelemetry",
+    "otel",
+    "tracing",
+    "otlp"
+  ],
+  "main": "dist/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "workbenchTraces.start",
+        "title": "Start Receiver",
+        "category": "Workbench Traces",
+        "icon": "$(play)"
+      },
+      {
+        "command": "workbenchTraces.stop",
+        "title": "Stop Receiver",
+        "category": "Workbench Traces",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "workbenchTraces.terminal",
+        "title": "Open Traced Terminal",
+        "category": "Workbench Traces",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "workbenchTraces.copyEnvironment",
+        "title": "Copy Exporter Settings",
+        "category": "Workbench Traces"
+      },
+      {
+        "command": "workbenchTraces.open",
+        "title": "Open Trace…",
+        "category": "Workbench Traces"
+      },
+      {
+        "command": "workbenchTraces.clear",
+        "title": "Clear Traces",
+        "category": "Workbench Traces",
+        "icon": "$(clear-all)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "workbenchTraces.start",
+          "when": "view == workbenchTraces.traces && !workbenchTraces.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "workbenchTraces.stop",
+          "when": "view == workbenchTraces.traces && workbenchTraces.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "workbenchTraces.terminal",
+          "when": "view == workbenchTraces.traces",
+          "group": "navigation@2"
+        },
+        {
+          "command": "workbenchTraces.clear",
+          "when": "view == workbenchTraces.traces",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "workbenchTraces",
+          "title": "Workbench Traces",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "workbenchTraces": [
+        {
+          "id": "workbenchTraces.traces",
+          "name": "Traces"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "workbenchTraces.traces",
+        "contents": "Collect traces from an app on this computer.\n[Open Traced Terminal](command:workbenchTraces.terminal)\n[Start Receiver](command:workbenchTraces.start)"
+      }
+    ],
+    "configuration": {
+      "title": "Workbench Traces",
+      "properties": {
+        "workbenchTraces.httpPort": {
+          "type": "number",
+          "default": 4318,
+          "description": "Port for OTLP over HTTP."
+        },
+        "workbenchTraces.grpcPort": {
+          "type": "number",
+          "default": 4317,
+          "description": "Port for OTLP over gRPC."
+        }
+      }
+    }
+  }
+}

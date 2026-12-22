@@ -1,0 +1,21 @@
+{
+  "name": "workbench-plugins",
+  "private": true,
+  "description": "Single-feature VS Code plugins built from API Workbench's own modules",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --require ./test/no-electron.cjs --test \"test/*.test.mjs\"",
+    "test:vscode": "node build.mjs && node test/vscode/run.mjs",
+    "package": "node build.mjs --package"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.8",
+    "api-workbench": "git+https://github.com/sgadd1805/api_workbench.git#327a6115ecc979925ce31fb026616350273993f3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "^0.25.0"
+  }
+}

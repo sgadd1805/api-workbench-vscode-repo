@@ -1,0 +1,186 @@
+{
+  "name": "workbench-actuator",
+  "displayName": "Workbench Actuator",
+  "description": "Health, endpoints and environment of running Spring Boot apps; change log levels live and jump from an endpoint to its controller.",
+  "version": "0.1.0",
+  "publisher": "sgadd1805",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/sgadd1805/api-workbench-vscode-repo/tree/main/plugins/actuator#readme",
+  "bugs": {
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sgadd1805/api-workbench-vscode-repo",
+    "directory": "plugins/actuator"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Other"
+  ],
+  "keywords": [
+    "spring boot",
+    "actuator",
+    "java",
+    "log level"
+  ],
+  "main": "dist/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "App addresses set by the folder are ignored until it is trusted.",
+      "restrictedConfigurations": [
+        "workbenchActuator.apps"
+      ]
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "workbenchActuator.addApp",
+        "title": "Add App…",
+        "category": "Workbench Actuator",
+        "icon": "$(add)"
+      },
+      {
+        "command": "workbenchActuator.removeApp",
+        "title": "Remove App",
+        "category": "Workbench Actuator"
+      },
+      {
+        "command": "workbenchActuator.refresh",
+        "title": "Refresh",
+        "category": "Workbench Actuator",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "workbenchActuator.signIn",
+        "title": "Set Sign-in…",
+        "category": "Workbench Actuator"
+      },
+      {
+        "command": "workbenchActuator.setLogLevel",
+        "title": "Set Log Level…",
+        "category": "Workbench Actuator"
+      },
+      {
+        "command": "workbenchActuator.resetLogLevels",
+        "title": "Put Back Changed Log Levels",
+        "category": "Workbench Actuator"
+      },
+      {
+        "command": "workbenchActuator.environment",
+        "title": "Show Environment",
+        "category": "Workbench Actuator"
+      },
+      {
+        "command": "workbenchActuator.goToHandler",
+        "title": "Go to Handler",
+        "category": "Workbench Actuator"
+      },
+      {
+        "command": "workbenchActuator.copyUrl",
+        "title": "Copy URL",
+        "category": "Workbench Actuator"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "workbenchActuator.addApp",
+          "when": "view == workbenchActuator.apps",
+          "group": "navigation@1"
+        },
+        {
+          "command": "workbenchActuator.refresh",
+          "when": "view == workbenchActuator.apps",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "workbenchActuator.setLogLevel",
+          "when": "view == workbenchActuator.apps && viewItem == app",
+          "group": "1@1"
+        },
+        {
+          "command": "workbenchActuator.resetLogLevels",
+          "when": "view == workbenchActuator.apps && viewItem == app",
+          "group": "1@2"
+        },
+        {
+          "command": "workbenchActuator.signIn",
+          "when": "view == workbenchActuator.apps && viewItem == app",
+          "group": "1@3"
+        },
+        {
+          "command": "workbenchActuator.removeApp",
+          "when": "view == workbenchActuator.apps && viewItem == app",
+          "group": "1@4"
+        },
+        {
+          "command": "workbenchActuator.resetLogLevels",
+          "when": "view == workbenchActuator.apps && viewItem == loggers",
+          "group": "1"
+        },
+        {
+          "command": "workbenchActuator.copyUrl",
+          "when": "view == workbenchActuator.apps && viewItem == mapping",
+          "group": "1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "workbenchActuator.goToHandler",
+          "when": "false"
+        },
+        {
+          "command": "workbenchActuator.copyUrl",
+          "when": "false"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "workbenchActuator",
+          "title": "Workbench Actuator",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "workbenchActuator": [
+        {
+          "id": "workbenchActuator.apps",
+          "name": "Spring Boot Apps"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "workbenchActuator.apps",
+        "contents": "Look into a running Spring Boot app.\n[Add App](command:workbenchActuator.addApp)"
+      }
+    ],
+    "configuration": {
+      "title": "Workbench Actuator",
+      "properties": {
+        "workbenchActuator.apps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Actuator addresses, such as http://localhost:8080/actuator."
+        }
+      }
+    }
+  }
+}
