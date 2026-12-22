@@ -17,11 +17,14 @@ function createFakeVscode() {
 
   function createWebviewPanel(viewType, title, showOptions, options) {
     const received = [], posted = [], disposeFns = [];
+    let html = '';
     const panel = {
-      viewType, title, showOptions, options, posted, visible: true, disposed: false,
+      viewType, title, showOptions, options, posted, loads: 0, visible: true, disposed: false,
       webview: {
         cspSource: 'https://file+.vscode-resource.vscode-cdn.net',
-        html: '',
+        // As VS Code's: setting the HTML it already has does nothing. panel.loads counts the times it loaded.
+        get html() { return html; },
+        set html(value) { if (value !== html) { html = value; panel.loads++; } },
         asWebviewUri: (uri) => ({ toString: () => `https://file+.vscode-resource.vscode-cdn.net${uri.fsPath}` }),
         postMessage: async (m) => { posted.push(JSON.parse(JSON.stringify(m))); return true; },
         onDidReceiveMessage: (fn) => { received.push(fn); return { dispose() {} }; },

@@ -66,7 +66,7 @@ function ensureBackend(context) {
     extensionPath: context.extensionPath,
   })).then((b) => (backend = b)).catch((err) => {
     starting = null;
-    vscode.window.showErrorMessage(`API Workbench couldn't start: ${err.message}`);
+    if (!err.shown) vscode.window.showErrorMessage(`API Workbench couldn't start: ${err.message}`); // shown: host/electron.js said why
     throw err;
   }));
 }

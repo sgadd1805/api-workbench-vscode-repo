@@ -206,6 +206,25 @@ test('shared: a desktop save that lands while the extension reads or saves still
   main.send({ type: 'ready' }); // the reloaded page's bridge says it's listening
 });
 
+test('shared: the reloaded page really loads again, and nothing from the page it replaced gets through', async () => {
+  const win = backend.panels.all().find((w) => w.file === 'index.html');
+  const loads = main.loads;
+  let finish;
+  backend.ipc.removeHandler('term-shells');
+  backend.ipc.handle('term-shells', () => new Promise((r) => { finish = r; }));
+  main.send({ type: 'invoke', id: 9001, channel: 'term-shells', args: [] }); // still running when the page reloads
+  await win.reload();
+  assert.equal(main.loads, loads + 1, 'VS Code was given different HTML');
+
+  const before = fs.readFileSync(path.join(dir, 'db.json'), 'utf8');
+  main.send({ type: 'invoke', id: 9002, channel: 'storage-set', args: [{ db: { settings: {}, projects: [] } }] }); // the old page's last save
+  main.send({ type: 'ready' });
+  finish('late');
+  assert.equal((await fake.invoke(main, 'storage-get')).ok, true, 'the new page is answered');
+  assert.equal(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'), before, 'the old page\'s copy isn\'t saved');
+  assert.equal(main.posted.some((m) => m.id === 9001 || m.id === 9002), false, 'the new page gets no answer meant for the old one');
+});
+
 test('shared: a failed MCP start (the desktop app has the port) leaves mcp.json the desktop app\'s', async () => {
   const r = await fake.invoke(main, 'mcp-start', { port: blocker.address().port, token: 'x'.repeat(32) });
   assert.equal(r.value.ok, false);
