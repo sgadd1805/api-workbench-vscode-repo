@@ -64,12 +64,20 @@ function chromiumCipher(key, platform = process.platform) {
 
 const macKeyFromPassword = (password) => crypto.pbkdf2Sync(password, 'saltysalt', 1003, 16, 'sha1');
 
+// `security` arguments naming the Keychain item that holds the desktop app's key password.
+const KEYCHAIN_ITEM = ['-s', `${APP} Safe Storage`, '-a', `${APP} Key`];
+
+// Windows: the desktop app's key as Local State keeps it (base64, wrapped with DPAPI), or undefined.
+function wrappedKey(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, 'Local State'), 'utf8'))?.os_crypt?.encrypted_key; } catch { return undefined; }
+}
+
 // The desktop app's key, from the operating system. → Buffer | null (not there). Throws when it is there but
 // couldn't be read (the user said no to the Keychain prompt, no PowerShell …).
 async function readDesktopKey(dir, platform = process.platform) {
   if (platform === 'darwin') {
     try {
-      const { stdout } = await run('security', ['find-generic-password', '-w', '-s', `${APP} Safe Storage`, '-a', `${APP} Key`]);
+      const { stdout } = await run('security', ['find-generic-password', '-w', ...KEYCHAIN_ITEM]);
       return macKeyFromPassword(stdout.replace(/\n$/, ''));
     } catch (err) {
       if (err.code === 44) return null; // errSecItemNotFound: the desktop app never made one
@@ -77,8 +85,7 @@ async function readDesktopKey(dir, platform = process.platform) {
     }
   }
   if (platform === 'win32') {
-    let wrapped;
-    try { wrapped = JSON.parse(fs.readFileSync(path.join(dir, 'Local State'), 'utf8'))?.os_crypt?.encrypted_key; } catch { return null; }
+    const wrapped = wrappedKey(dir);
     if (!wrapped) return null;
     const blob = Buffer.from(wrapped, 'base64');
     if (blob.subarray(0, 5).toString() !== 'DPAPI') throw new Error('The desktop app\'s key isn\'t one VS Code can read');
@@ -98,16 +105,14 @@ async function readDesktopKey(dir, platform = process.platform) {
 async function readKeyStamp(dir, platform = process.platform) {
   if (platform === 'darwin') {
     try {
-      const { stdout } = await run('security', ['find-generic-password', '-s', `${APP} Safe Storage`, '-a', `${APP} Key`]);
+      const { stdout } = await run('security', ['find-generic-password', ...KEYCHAIN_ITEM]);
       const dates = ['cdat', 'mdat'].map((a) => new RegExp(`"${a}"<timedate>=\\S+\\s+"([^"\\\\]+)`).exec(stdout)?.[1]);
       return dates.every(Boolean) ? `mac:${dates.join('/')}` : null;
     } catch { return null; }
   }
   if (platform === 'win32') {
-    try {
-      const wrapped = JSON.parse(fs.readFileSync(path.join(dir, 'Local State'), 'utf8'))?.os_crypt?.encrypted_key;
-      return wrapped ? `win:${crypto.createHash('sha256').update(String(wrapped)).digest('hex')}` : null;
-    } catch { return null; }
+    const wrapped = wrappedKey(dir);
+    return wrapped ? `win:${crypto.createHash('sha256').update(String(wrapped)).digest('hex')}` : null;
   }
   return null;
 }
@@ -152,15 +157,15 @@ function sealedValues(dir) {
 
 const opensAll = (cipher, values) => values.every((v) => { try { cipher.open(v); return true; } catch { return false; } });
 
-// Where the extension keeps its data. setting: 'desktop' (share the desktop app's) | 'extension'.
-// → { dir, shared: true, cipher } | { dir: ownDir, shared: false, reason? }
-// onAsk(): called just before the OS is asked for the key (macOS then shows a Keychain prompt).
 // The kept key: { key (hex), stamp } as stored, or a plain hex key as kept before stamps (no stamp).
 function parseCache(text) {
   if (/^[0-9a-f]+$/i.test(text || '')) return { key: text, stamp: null };
   try { const c = JSON.parse(text); return /^[0-9a-f]+$/i.test(c?.key || '') ? { key: c.key, stamp: c.stamp ?? null } : null; } catch { return null; }
 }
 
+// Where the extension keeps its data. setting: 'desktop' (share the desktop app's) | 'extension'.
+// → { dir, shared: true, cipher } | { dir: ownDir, shared: false, reason? }
+// onAsk(): called just before the OS is asked for the key (macOS then shows a Keychain prompt).
 async function resolveDataFolder({ setting, ownDir, secrets, platform = process.platform, dir = desktopDataDir(platform),
   readKey = readDesktopKey, readStamp = readKeyStamp, onAsk = () => {} }) {
   const own = (reason) => ({ dir: ownDir, shared: false, reason });
@@ -189,4 +194,4 @@ async function resolveDataFolder({ setting, ownDir, secrets, platform = process.
   return { dir, shared: true, cipher };
 }
 
-module.exports = { desktopDataDir, chromiumCipher, macKeyFromPassword, readDesktopKey, readKeyStamp, sealedValues, resolveDataFolder, CACHE };
+module.exports = { desktopDataDir, chromiumCipher, macKeyFromPassword, sealedValues, resolveDataFolder, CACHE };

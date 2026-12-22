@@ -9,7 +9,8 @@ const path = require('path');
 const { spawn: nodeSpawn } = require('child_process');
 const { Worker } = require('worker_threads');
 const { encodeMessage, writeWav, buildMessage, SR, BAUDS } = require('./audiomodem');
-const { findExecutable: findExe, replaceOk } = require('./recorder');
+const { clock, sentence, lastLine, revealLabel, defaultFolder, saveTarget } = require('./audiofiles');
+const { findExecutable: findExe } = require('./recorder');
 
 // Programs that play a WAV and exit when it ends, in the order tried. → [name, args(file)]
 const ffplay = ['ffplay', (f) => ['-nodisp', '-autoexit', '-loglevel', 'error', f]];
@@ -19,8 +20,7 @@ const PLAYERS = {
   win32: [['powershell', (f) => ['-NoProfile', '-NonInteractive', '-Command', `(New-Object Media.SoundPlayer '${f.replace(/'/g, "''")}').PlaySync()`]], ffplay],
 };
 
-const clock = (seconds) => { const s = Math.round(seconds); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const sentence = (text) => { const t = String(text).trim(); return /[.!?]$/.test(t) ? t : `${t}.`; };
+const duration = (samples) => clock(Math.round(samples.length / SR));
 
 // Decodes WAV bytes in a worker thread (host/decode-worker.js). → decodeMessage's result, or null if cancelled
 function decodeInWorker(wav, baud, token) {
@@ -35,15 +35,12 @@ function decodeInWorker(wav, baud, token) {
   });
 }
 
-const lastLine = (text) => String(text).trim().split(/\r?\n/).filter(Boolean).pop() || '';
 const utf8 = (bytes) => { try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return null; } };
 
 // options: { vscode, platform, spawn, env, findExecutable } (all but vscode for tests) → { decode(uri?), encode(), play() }
 function createAudioMessages({ vscode, platform = process.platform, spawn = nodeSpawn, env = process.env, findExecutable = findExe }) {
   // One of the speeds audiomodem knows; anything else set (settings.json allows it, with a warning) is 100.
   const baud = () => { const b = Number(vscode.workspace.getConfiguration('apiWorkbench').get('audioMessageBaud', 100)); return BAUDS.includes(b) ? b : 100; };
-  const folder = () => vscode.workspace.workspaceFolders?.find((f) => f.uri.scheme === 'file')?.uri.fsPath || os.homedir();
-  const REVEAL = platform === 'darwin' ? 'Reveal in Finder' : platform === 'win32' ? 'Reveal in File Explorer' : 'Open Containing Folder';
 
   // Decoding is CPU work in the extension host: under a progress notification, after it has had a moment to show.
   const busy = (title, fn) => vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title },
@@ -116,15 +113,15 @@ function createAudioMessages({ vscode, platform = process.platform, spawn = node
     const samples = encodeMessage(data, { baud: b });
     // In a folder of its own (random name, only this user can enter it), so no one else on the machine can
     // plant a file or link at the path first; 'wx' refuses to write through anything already there.
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'api-workbench-message-'));
-    const file = path.join(folder, 'message.wav');
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'api-workbench-message-'));
+    const file = path.join(tempDir, 'message.wav');
     fs.writeFileSync(file, writeWav(samples), { flag: 'wx', mode: 0o600 });
     let outcome;
     playing = true;
     try {
       outcome = await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification, cancellable: true,
-        title: `Playing ${data.length} bytes as sound (${clock(samples.length / SR)} at ${b} baud)…`,
+        title: `Playing ${data.length} bytes as sound (${duration(samples)} at ${b} baud)…`,
       }, (_progress, token) => new Promise((resolve) => {
         let stderr = '';
         let child;
@@ -136,7 +133,7 @@ function createAudioMessages({ vscode, platform = process.platform, spawn = node
       }));
     } finally {
       playing = false;
-      fs.rmSync(folder, { recursive: true, force: true });
+      fs.rmSync(tempDir, { recursive: true, force: true });
     }
     if (outcome.error) vscode.window.showErrorMessage(`Couldn't play the message: ${sentence(outcome.error)}`);
   }
@@ -145,15 +142,15 @@ function createAudioMessages({ vscode, platform = process.platform, spawn = node
     const data = await askText('Save Text as Audio');
     if (!data) return;
     const packets = buildMessage(data).packets.length;
-    const target = await vscode.window.showSaveDialog({ title: 'Save Text as Audio', saveLabel: 'Save', defaultUri: vscode.Uri.file(path.join(folder(), 'message.wav')), filters: { 'WAV audio': ['wav'] } });
+    const target = await vscode.window.showSaveDialog({ title: 'Save Text as Audio', saveLabel: 'Save', defaultUri: vscode.Uri.file(path.join(defaultFolder(vscode), 'message.wav')), filters: { 'WAV audio': ['wav'] } });
     if (!target) return;
-    const file = path.extname(target.fsPath) ? target.fsPath : `${target.fsPath}.wav`;
-    if (file !== target.fsPath && !(await replaceOk(vscode, file))) return; // the dialog asked about the name without .wav
+    const file = await saveTarget(vscode, target);
+    if (!file) return;
     const b = baud();
     const samples = await busy('Saving text as audio…', () => encodeMessage(data, { baud: b }));
     fs.writeFileSync(file, writeWav(samples));
-    const OPEN = 'Open';
-    const choice = await vscode.window.showInformationMessage(`Saved ${path.basename(file)}: ${data.length} bytes in ${packets} packets, ${clock(samples.length / SR)} of sound at ${b} baud.`, OPEN, REVEAL);
+    const OPEN = 'Open', REVEAL = revealLabel(platform);
+    const choice = await vscode.window.showInformationMessage(`Saved ${path.basename(file)}: ${data.length} bytes in ${packets} packets, ${duration(samples)} of sound at ${b} baud.`, OPEN, REVEAL);
     if (choice === OPEN) vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
     else if (choice === REVEAL) vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(file));
   }

@@ -48,7 +48,7 @@ test('what preload.js exposes can\'t be replaced or changed by page code', () =>
 test('confirm during the user\'s click: OK replays that click, and confirm then answers true', () => {
   const w = page();
   const button = new w.Node();
-  let answers = [];
+  const answers = [];
   button.onclick = () => { answers.push(w.confirm('Delete "Notes"?')); };
   w.event = { type: 'click', isTrusted: true, target: button };
   button.onclick(); // the user's click

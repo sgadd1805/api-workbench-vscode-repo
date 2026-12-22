@@ -16,8 +16,8 @@ const crypto = require('crypto');
 const { EventEmitter } = require('events');
 const { sealedValues } = require('./desktop');
 const { openLink } = require('./browser');
+const { UPSTREAM } = require('./panels');
 
-const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
 const KEY_NAME = 'api-workbench.safeStorageKey';
 const LOGIN_UNAVAILABLE = 'The login window isn\'t available in VS Code. Sign in in your browser, then copy the cookie or token into the project (Session → Creds, or the project\'s auth).';
 
@@ -100,33 +100,36 @@ const shell = {
 
 // ---- safeStorage: the async API main/vault.js uses (the key is loaded once, by install())
 
-const sealed = (text) => {
-  if (!key) throw new Error('API Workbench\'s encryption key isn\'t available (see the warning about the keychain)');
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const body = Buffer.concat([c.update(String(text), 'utf8'), c.final()]);
-  return Buffer.concat([Buffer.from('awv1'), iv, c.getAuthTag(), body]);
-};
-const opened = (buf) => {
-  const b = Buffer.from(buf);
-  if (b.length < 32 || b.subarray(0, 4).toString() !== 'awv1') throw new Error('Not encrypted by API Workbench for VS Code');
-  if (!key) throw new Error('API Workbench\'s encryption key isn\'t available (see the warning about the keychain)');
-  const d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(4, 16), { authTagLength: 16 });
-  d.setAuthTag(b.subarray(16, 32));
-  return Buffer.concat([d.update(b.subarray(32)), d.final()]).toString('utf8');
+const NO_KEY = 'API Workbench\'s encryption key isn\'t available (see the warning about the keychain)';
+const ownCipher = {
+  seal(text) {
+    if (!key) throw new Error(NO_KEY);
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+    const body = Buffer.concat([c.update(String(text), 'utf8'), c.final()]);
+    return Buffer.concat([Buffer.from('awv1'), iv, c.getAuthTag(), body]);
+  },
+  open(buf) {
+    const b = Buffer.from(buf);
+    if (b.length < 32 || b.subarray(0, 4).toString() !== 'awv1') throw new Error('Not encrypted by API Workbench for VS Code');
+    if (!key) throw new Error(NO_KEY);
+    const d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(4, 16), { authTagLength: 16 });
+    d.setAuthTag(b.subarray(16, 32));
+    return Buffer.concat([d.update(b.subarray(32)), d.final()]).toString('utf8');
+  },
 };
 // Sharing the desktop app's data (host/desktop.js): its own format and key instead, so both read each other's.
 let shared = null; // { seal, open } | null
-const seal = (text) => (shared ? shared.seal(text) : sealed(text));
-const open = (buf) => (shared ? shared.open(buf) : opened(buf));
+const seal = (text) => (shared || ownCipher).seal(text);
+const open = (buf) => (shared || ownCipher).open(buf);
 const protectedNow = () => !!shared || !!key || keyMissing;
 const safeStorage = {
   // keyMissing still counts as available, so secrets fail to seal (an error) rather than being saved in plain text.
   isEncryptionAvailable: protectedNow,
   isAsyncEncryptionAvailable: async () => protectedNow(),
   getSelectedStorageBackend: () => (shared ? 'desktop_app' : key || keyMissing ? 'vscode_secret_storage' : 'basic_text'),
-  encryptString: (text) => seal(text),
-  decryptString: (buf) => open(buf),
+  encryptString: seal,
+  decryptString: open,
   encryptStringAsync: async (text) => seal(text),
   decryptStringAsync: async (buf) => ({ result: open(buf), shouldReEncrypt: false }),
 };
@@ -201,10 +204,11 @@ async function install(vscodeApi, { userDataDir, secrets, state, panels: windowP
   key = null;
   // No SecretStorage at all (or it throws on first use): secrets stay plain, as on Linux without a keyring.
   // A key made before that the keychain now withholds is keyMissing instead (see loadKey).
-  if (!shared) try { key = secrets ? await loadKey(secrets, state) : null; } catch {
-    key = null;
-    keyMissing = !!state?.get(KEY_MADE);
-    if (keyMissing) offerNewKey(secrets);
+  if (!shared && secrets) {
+    try { key = await loadKey(secrets, state); } catch {
+      keyMissing = !!state?.get(KEY_MADE);
+      if (keyMissing) offerNewKey(secrets);
+    }
   }
   hook();
   // API Workbench's storage turns a secret it can't open into '' and saves, so it must not open these.
@@ -215,4 +219,4 @@ async function install(vscodeApi, { userDataDir, secrets, state, panels: windowP
 // deactivate: what Electron's before-quit / will-quit listeners do (stop tasks, remove mcp.json …).
 function quit() { lifecycle.emit('before-quit', { preventDefault() {} }); lifecycle.emit('will-quit', { preventDefault() {} }); }
 
-module.exports = { install, quit, electron, UPSTREAM, LOGIN_UNAVAILABLE };
+module.exports = { install, quit, electron };
