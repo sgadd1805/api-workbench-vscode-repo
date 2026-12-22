@@ -32,29 +32,36 @@ async function pickData(context) {
       }
     },
   });
-  if (data.shared) {
-    if (!context.globalState.get(SHARED_NOTICE)) {
-      context.globalState.update(SHARED_NOTICE, true);
-      if (fs.existsSync(path.join(ownDir, 'db.json'))) {
-        vscode.window.showInformationMessage('API Workbench now shares the desktop app\'s projects, history and settings. '
-          + 'What you made in the extension before is still in its own folder: to bring it over, set API Workbench › Data Folder '
-          + 'to "extension", use Backup → Export, set it back, then Backup → Restore.');
-      }
-    }
-  } else if (data.reason) {
-    if (/wasn't found/.test(data.reason)) {
-      if (!context.globalState.get(NOT_FOUND_NOTICE)) {
-        context.globalState.update(NOT_FOUND_NOTICE, true);
-        vscode.window.showInformationMessage(`${data.reason}, so API Workbench keeps its own data in VS Code. Install and open the desktop app, then reload the window to share it.`);
-      }
-    } else {
-      const USE_OWN = 'Use Extension\'s Own Data';
-      Promise.resolve(vscode.window.showWarningMessage(`API Workbench isn't sharing the desktop app's data: ${data.reason}. `
-        + 'It is using the extension\'s own data for now; reload the window to try again.', USE_OWN))
-        .then((c) => c === USE_OWN && vscode.workspace.getConfiguration('apiWorkbench').update('dataFolder', 'extension', vscode.ConfigurationTarget.Global));
-    }
-  }
+  if (data.shared) noticeSharing(context, ownDir);
+  else if (data.reason) noticeNotSharing(context, data.reason);
   return data;
+}
+
+// → true the first time it is asked about `flag`, which globalState remembers.
+function firstTime(context, flag) {
+  if (context.globalState.get(flag)) return false;
+  context.globalState.update(flag, true);
+  return true;
+}
+
+function noticeSharing(context, ownDir) {
+  if (!firstTime(context, SHARED_NOTICE) || !fs.existsSync(path.join(ownDir, 'db.json'))) return;
+  vscode.window.showInformationMessage('API Workbench now shares the desktop app\'s projects, history and settings. '
+    + 'What you made in the extension before is still in its own folder: to bring it over, set API Workbench › Data Folder '
+    + 'to "extension", use Backup → Export, set it back, then Backup → Restore.');
+}
+
+function noticeNotSharing(context, reason) {
+  if (/wasn't found/.test(reason)) {
+    if (firstTime(context, NOT_FOUND_NOTICE)) {
+      vscode.window.showInformationMessage(`${reason}, so API Workbench keeps its own data in VS Code. Install and open the desktop app, then reload the window to share it.`);
+    }
+    return;
+  }
+  const USE_OWN = 'Use Extension\'s Own Data';
+  Promise.resolve(vscode.window.showWarningMessage(`API Workbench isn't sharing the desktop app's data: ${reason}. `
+    + 'It is using the extension\'s own data for now; reload the window to try again.', USE_OWN))
+    .then((c) => c === USE_OWN && vscode.workspace.getConfiguration('apiWorkbench').update('dataFolder', 'extension', vscode.ConfigurationTarget.Global));
 }
 
 function ensureBackend(context) {
@@ -72,8 +79,14 @@ function ensureBackend(context) {
 }
 
 function activate(context) {
-  const command = (id, run) => context.subscriptions.push(vscode.commands.registerCommand(id, async () => {
+  const subscribe = (disposable) => context.subscriptions.push(disposable);
+  // A command that needs the backend. One that couldn't start has already said why (ensureBackend).
+  const command = (id, run) => subscribe(vscode.commands.registerCommand(id, async () => {
     try { await run(await ensureBackend(context)); } catch (err) { if (backend) vscode.window.showErrorMessage(err.message); }
+  }));
+  // A command that runs without it.
+  const standalone = (id, run) => subscribe(vscode.commands.registerCommand(id, async (...args) => {
+    try { await run(...args); } catch (err) { vscode.window.showErrorMessage(err.message); }
   }));
   command('apiWorkbench.open', (b) => b.openMain());
   // Tools works on its own; Notes reads and edits its notes through the main page, so that opens first.
@@ -83,20 +96,19 @@ function activate(context) {
 
   // Recording runs on its own (ffmpeg or sox from the extension host, host/recorder.js): no backend needed.
   recorder = createRecorder({ vscode });
-  const run = (fn) => async () => { try { await fn(); } catch (err) { vscode.window.showErrorMessage(err.message); } };
-  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.recordAudio', run(() => recorder.start())));
-  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.stopRecording', run(() => recorder.stop())));
+  standalone('apiWorkbench.recordAudio', () => recorder.start());
+  standalone('apiWorkbench.stopRecording', () => recorder.stop());
   // Text sent as sound (audiomodem.py's format), from and to WAV files: no backend needed either.
   const messages = createAudioMessages({ vscode });
-  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.decodeAudioMessage', (uri) => run(() => messages.decode(uri instanceof vscode.Uri ? uri : undefined))()));
-  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.encodeAudioMessage', run(() => messages.encode())));
-  context.subscriptions.push(vscode.commands.registerCommand('apiWorkbench.playAudioMessage', run(() => messages.play())));
+  standalone('apiWorkbench.decodeAudioMessage', (uri) => messages.decode(uri instanceof vscode.Uri ? uri : undefined));
+  standalone('apiWorkbench.encodeAudioMessage', () => messages.encode());
+  standalone('apiWorkbench.playAudioMessage', () => messages.play());
 
   // The activity bar's API Workbench view: empty, so VS Code shows its welcome buttons (package.json viewsWelcome).
-  context.subscriptions.push(vscode.window.registerTreeDataProvider('apiWorkbench.home', { getChildren: () => [], getTreeItem: (x) => x }));
+  subscribe(vscode.window.registerTreeDataProvider('apiWorkbench.home', { getChildren: () => [], getTreeItem: (x) => x }));
 
   // Which data folder is used is settled when the backend starts: a change needs a reload once it's running.
-  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
+  subscribe(vscode.workspace.onDidChangeConfiguration((e) => {
     if (!e.affectsConfiguration('apiWorkbench.dataFolder') || !backend) return;
     const RELOAD = 'Reload Window';
     Promise.resolve(vscode.window.showInformationMessage('Reload the window for API Workbench to use the other data folder.', RELOAD))

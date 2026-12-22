@@ -5,9 +5,9 @@
 // SIGINT), so its header is complete; one that doesn't exit within STOP_GRACE_MS is killed.
 // On macOS the first recording makes the system ask whether VS Code may use the microphone.
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawn: nodeSpawn, execFile: nodeExecFile } = require('child_process');
+const { clock, sentence, lastLine, revealLabel, defaultFolder, saveTarget } = require('./audiofiles');
 
 const CONTEXT_KEY = 'apiWorkbench.recording';
 const STOP_GRACE_MS = 5000;
@@ -72,24 +72,14 @@ function parseDshowAudio(text) {
   return names;
 }
 
-const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const elapsed = (ms) => clock(Math.floor(ms / 1000));
 const stamp = (d = new Date()) => d.toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
 const fileSize = (file) => { try { return fs.statSync(file).size; } catch { return 0; } };
-const sentence = (text) => { const t = String(text).trim(); return /[.!?]$/.test(t) ? t : `${t}.`; };
 // Where to let VS Code use the microphone, for a recording that failed at once.
 const MIC_HINT = {
   darwin: ' If macOS didn\'t let VS Code use the microphone, allow it in System Settings → Privacy & Security → Microphone.',
   win32: ' If Windows keeps desktop apps from the microphone, turn on Settings → Privacy & security → Microphone → Let desktop apps access your microphone.',
 };
-
-// Asks before replacing a file the save dialog didn't ask about. → true to go ahead
-async function replaceOk(vscode, file) {
-  if (!fs.existsSync(file)) return true;
-  const REPLACE = 'Replace';
-  return (await vscode.window.showWarningMessage(`${path.basename(file)} already exists. Replace it?`, { modal: true }, REPLACE)) === REPLACE;
-}
-
-const lastLine = (text) => String(text).trim().split(/\r?\n/).filter(Boolean).pop() || '';
 
 // options: { vscode, spawn, execFile, platform, env, findTool } (all but vscode for tests)
 // → { start(), stop() → Promise (the file finished), active() }
@@ -112,10 +102,7 @@ function createRecorder({ vscode, spawn = nodeSpawn, execFile = nodeExecFile, pl
       (_err, stdout, stderr) => resolve(parseDshowAudio(`${stdout || ''}\n${stderr || ''}`)[0] || ''));
   });
 
-  function defaultUri() {
-    const folder = vscode.workspace.workspaceFolders?.find((f) => f.uri.scheme === 'file');
-    return vscode.Uri.file(path.join(folder ? folder.uri.fsPath : os.homedir(), `recording-${stamp()}.wav`));
-  }
+  const defaultUri = () => vscode.Uri.file(path.join(defaultFolder(vscode), `recording-${stamp()}.wav`));
 
   async function start() {
     if (current) { vscode.window.showInformationMessage('API Workbench is already recording. Click the recording time in the status bar to stop.'); return; }
@@ -128,11 +115,9 @@ function createRecorder({ vscode, spawn = nodeSpawn, execFile = nodeExecFile, pl
     }
     const uri = await vscode.window.showSaveDialog({ title: 'Record Audio', saveLabel: 'Record', defaultUri: defaultUri(), filters: { 'WAV audio': ['wav'] } });
     if (!uri || current) return;
-    // No extension: WAV (ffmpeg picks the format from it; with ffmpeg, .m4a, .mp3 or .flac work too). The save
-    // dialog asked about replacing the name as typed, not with .wav added.
-    const out = path.extname(uri.fsPath) ? uri.fsPath : `${uri.fsPath}.wav`;
-    if (out !== uri.fsPath && !(await replaceOk(vscode, out))) return;
-    if (current) return;
+    // No extension: WAV (ffmpeg picks the format from it; with ffmpeg, .m4a, .mp3 or .flac work too).
+    const out = await saveTarget(vscode, uri);
+    if (!out || current) return;
 
     const { args, env: childEnv } = recordArgs({ tool: tool.name, platform, device: dev, out, env });
     const rec = { tool: tool.name, file: out, started: Date.now(), stoppedAt: 0, stopping: false, finished: false, stderr: '' };
@@ -144,7 +129,7 @@ function createRecorder({ vscode, spawn = nodeSpawn, execFile = nodeExecFile, pl
     rec.item.command = 'apiWorkbench.stopRecording';
     rec.item.tooltip = `Recording to ${out}. Click to stop.`;
     rec.item.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
-    const tick = () => { rec.item.text = `$(record) ${clock(Date.now() - rec.started)}`; };
+    const tick = () => { rec.item.text = `$(record) ${elapsed(Date.now() - rec.started)}`; };
     tick();
     rec.item.show();
     rec.timer = setInterval(tick, 1000);
@@ -185,10 +170,9 @@ function createRecorder({ vscode, spawn = nodeSpawn, execFile = nodeExecFile, pl
 
     const saved = rec.stopping && !err && fileSize(rec.file) > 44; // more than a WAV header
     if (saved) {
-      const REVEAL = platform === 'darwin' ? 'Reveal in Finder' : platform === 'win32' ? 'Reveal in File Explorer' : 'Open Containing Folder';
-      const OPEN = 'Open', DECODE = 'Decode Message';
+      const OPEN = 'Open', DECODE = 'Decode Message', REVEAL = revealLabel(platform);
       const buttons = /\.wav$/i.test(rec.file) ? [OPEN, DECODE, REVEAL] : [OPEN, REVEAL];
-      Promise.resolve(vscode.window.showInformationMessage(`Saved recording ${path.basename(rec.file)} (${clock(rec.stoppedAt - rec.started)}).`, ...buttons))
+      Promise.resolve(vscode.window.showInformationMessage(`Saved recording ${path.basename(rec.file)} (${elapsed(rec.stoppedAt - rec.started)}).`, ...buttons))
         .then((c) => {
           if (c === OPEN) vscode.commands.executeCommand('vscode.open', vscode.Uri.file(rec.file));
           else if (c === DECODE) vscode.commands.executeCommand('apiWorkbench.decodeAudioMessage', vscode.Uri.file(rec.file));
@@ -205,4 +189,4 @@ function createRecorder({ vscode, spawn = nodeSpawn, execFile = nodeExecFile, pl
   return { start, stop, active: () => !!current };
 }
 
-module.exports = { createRecorder, findExecutable, findTool, recordArgs, parseDshowAudio, replaceOk, CONTEXT_KEY };
+module.exports = { createRecorder, findExecutable, findTool, recordArgs, parseDshowAudio, CONTEXT_KEY };

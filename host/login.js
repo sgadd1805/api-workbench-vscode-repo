@@ -45,4 +45,4 @@ function register(ipc, vscode) {
   replace('investigate-browser', () => ({ ok: false, error: NO_INVESTIGATE }));
 }
 
-module.exports = { register, NO_SESSION, NO_INVESTIGATE };
+module.exports = { register };

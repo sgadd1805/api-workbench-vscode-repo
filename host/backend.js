@@ -36,4 +36,4 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   return { ipc, windows, panels, dataDir: userDataDir, shared, sync, openMain, invoke, stop };
 }
 
-module.exports = { startBackend, MODULES };
+module.exports = { startBackend };
