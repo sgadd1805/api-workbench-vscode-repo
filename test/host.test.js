@@ -40,7 +40,7 @@ test('the main page opens as a webview panel with the app\'s page, its own CSP, 
   assert.equal(main.viewType, 'apiWorkbench');
   assert.equal(main.showOptions.viewColumn, fake.vscode.ViewColumn.Active);
   assert.deepEqual([main.options.enableScripts, main.options.retainContextWhenHidden], [true, true]);
-  const html = main.webview.html;
+  const html = main.webview.html.replace(/<meta name="aw-tools-page" content="[^"]*" \/>\s*/, ''); // see the Tools iframe test
   assert.match(html, new RegExp(`<base href="https://file\\+\\.vscode-resource\\.vscode-cdn\\.net${UPSTREAM.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/" />`));
   assert.match(html, /<script src="[^"]*\/webview\/bridge\.js" data-query=""><\/script>\s*<script src="preload\.js"><\/script>/);
   assert.match(html, /<script type="module" src="renderer\/app\/main\.js"><\/script>/, 'the app\'s own module script is untouched');
@@ -48,6 +48,23 @@ test('the main page opens as a webview panel with the app\'s page, its own CSP, 
   assert.equal(csp, "default-src https://file+.vscode-resource.vscode-cdn.net; script-src https://file+.vscode-resource.vscode-cdn.net 'unsafe-eval'; worker-src blob:; style-src https://file+.vscode-resource.vscode-cdn.net 'unsafe-inline'; img-src https://file+.vscode-resource.vscode-cdn.net data:");
   assert.equal((html.match(/Content-Security-Policy/g) || []).length, 1, 'the page\'s own policy is replaced, not doubled');
   assert.equal(backend.windows.main.webContents.isDestroyed(), false);
+});
+
+test('the main page carries tools.html for its side panel: Tools\' own policy, no bridge, the theme copied from the main page', () => {
+  const content = /<meta name="aw-tools-page" content="([^"]*)" \/>/.exec(main.webview.html)[1];
+  const tools = content.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  assert.match(tools, /<script type="module" src="renderer\/tools\/main\.js"><\/script>/);
+  assert.match(tools, /<script src="[^"]*\/webview\/embedded\.js"><\/script>/);
+  assert.doesNotMatch(tools, /bridge\.js|preload\.js|unsafe-eval|aw-tools-page/);
+});
+
+test('pages load layout.css and, unless apiWorkbench.theme is "app", theme.css, after the app\'s own styles', () => {
+  const { pageHtml } = require('../host/panels');
+  const styles = () => [...pageHtml(fake.vscode, main.webview, path.join(ROOT, 'webview', 'bridge.js'), 'notes.html', '').matchAll(/<link rel="stylesheet" href="([^"]*)"/g)].map((m) => m[1].split('/').slice(-2).join('/'));
+  assert.deepEqual(styles(), ['styles/app.css', 'webview/layout.css', 'webview/theme.css']);
+  fake.config.theme = 'app';
+  try { assert.deepEqual(styles(), ['styles/app.css', 'webview/layout.css']); } finally { delete fake.config.theme; }
+  for (const f of ['layout.css', 'theme.css', 'embedded.js']) assert.ok(fs.existsSync(path.join(ROOT, 'webview', f)), f);
 });
 
 test('storage: the DB round-trips; secrets are sealed on disk with a key kept in SecretStorage', async () => {

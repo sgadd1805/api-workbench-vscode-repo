@@ -1,0 +1,85 @@
+/* API Workbench in VS Code's colour theme and fonts (setting apiWorkbench.theme: "vscode"). VS Code puts its theme on
+   every webview as --vscode-* variables and a class on <body>, and changes them when the theme changes, so this
+   follows it live. The app's own variables (styles/app.css) are set on <body>, which wins over its :root ones. */
+
+body {
+  color-scheme: dark;
+  --bg: var(--vscode-editor-background);
+  --panel-bg: var(--vscode-editor-background);
+  --sidebar-bg: var(--vscode-sideBar-background, var(--bg));
+  --bar-bg: var(--sidebar-bg);
+  --term-bg: var(--vscode-terminal-background, var(--vscode-panel-background, var(--bg)));
+  --input-bg: var(--vscode-input-background);
+  --raised-bg: var(--vscode-editorWidget-background, var(--bg));
+  --block-bg: var(--vscode-textCodeBlock-background, var(--hover-1));
+  --border: var(--vscode-contrastBorder, var(--vscode-panel-border, var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35))));
+  --control-border: var(--vscode-contrastBorder, var(--vscode-input-border, var(--border)));
+  --text: var(--vscode-foreground);
+  --text-muted: var(--vscode-descriptionForeground);
+  --accent: var(--vscode-textLink-foreground);
+  --accent-hover: var(--vscode-textLink-activeForeground);
+  --active-bg: var(--vscode-list-inactiveSelectionBackground, var(--hover-3));
+  --hover-bg: var(--vscode-list-hoverBackground, var(--hover-2));
+  --focus: var(--vscode-focusBorder);
+  --json-key: var(--vscode-debugTokenExpression-name);
+  --json-str: var(--vscode-debugTokenExpression-string);
+  --json-num: var(--vscode-debugTokenExpression-number);
+  --json-bool: var(--vscode-debugTokenExpression-boolean);
+  --json-null: var(--text-muted);
+  --mono: var(--vscode-editor-font-family, monospace);
+  font-family: var(--vscode-font-family);
+}
+
+/* Status and method colours: the app's own for light themes (its dark ones are the default). */
+body.vscode-light, body.vscode-high-contrast-light {
+  color-scheme: light;
+  --success: #1a7f37; --error: #cf222e; --warning: #9a6700; --method-patch: #8250df;
+  --hover-1: rgba(0, 0, 0, 0.035); --hover-2: rgba(0, 0, 0, 0.06); --hover-3: rgba(0, 0, 0, 0.1);
+  --term-err: #b42318; --hunk: #0969da; --totp: #1a7f37;
+}
+/* Whatever theme the app itself is set to, a dark VS Code theme gets the dark ones. */
+body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light) {
+  --success: #4caf50; --error: #f66a5f; --warning: #ff9800; --method-patch: #b388ff;
+  --hover-1: rgba(255, 255, 255, 0.04); --hover-2: rgba(255, 255, 255, 0.08); --hover-3: rgba(255, 255, 255, 0.12);
+  --term-err: #ef9a9a; --hunk: #4fc3f7; --totp: #7ecf7e;
+}
+
+/* Controls */
+.btn-primary, .badge-err {
+  background: var(--vscode-button-background); color: var(--vscode-button-foreground);
+  border: 1px solid var(--vscode-contrastBorder, var(--vscode-button-border, transparent));
+}
+.btn-primary:hover { background: var(--vscode-button-hoverBackground); }
+.btn-primary.danger, .badge-err { background: var(--vscode-statusBarItem-errorBackground, #c72e0f); color: var(--vscode-statusBarItem-errorForeground, #fff); }
+.btn-ghost, .kv-row input[type=text], textarea, select, input[type=text], input[type=password], .code-ed, .topbar-search { border-color: var(--control-border); }
+textarea, input[type=text], input[type=password] { color: var(--vscode-input-foreground); }
+input::placeholder, textarea::placeholder { color: var(--vscode-input-placeholderForeground); }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--vscode-button-background); }
+:focus-visible { outline: 1px solid var(--focus); outline-offset: 0; }
+.code-ed:focus-within, .url-field .url-input:focus { border-color: var(--focus); }
+
+/* Surfaces above the page, and code blocks */
+.menu, .search-box, .notice, #modal-root .modal { background: var(--raised-bg); }
+pre.resp-body, .json-tree, .md-code { background: var(--block-bg); }
+
+/* Selected rows and tabs, as in VS Code's own lists */
+.sidebar-item.active { background: var(--active-bg); }
+.sidebar-resize-handle, .side-resize-handle { width: 1px; position: relative; }
+.split-handle { flex-basis: 1px; position: relative; }
+.sidebar-resize-handle::after, .side-resize-handle::after, .split-handle::after { content: ''; position: absolute; inset: -3px; z-index: 5; } /* still easy to grab */
+.sidebar-resize-handle:hover, .sidebar-resize-handle.dragging, .side-resize-handle:hover, .side-resize-handle.dragging, .split-handle:hover, .split-handle.dragging { background: var(--focus); }
+
+/* The editor's font wherever the app uses a monospaced one. An input and the coloured text behind it must match. */
+.url-input, .url-field .url-input, .url-hl, textarea, .code-ed, .json-tree, pre, code, .kbd, .mono, .log-view, .term-output, .term-prompt, #term-input,
+.diff-side, .history-item .item-name, .timing-ms, .trace-ms, .stream-time, .viewer-bar input.view-filter { font-family: var(--mono); }
+.code-ed .code-input, .code-ed .code-hl { font-family: inherit; }
+
+/* High contrast draws edges rather than fills. */
+body.vscode-high-contrast .sidebar-item.active, body.vscode-high-contrast .menu-item:focus, body.vscode-high-contrast .btn-ghost.compare-active {
+  outline: 1px solid var(--vscode-contrastActiveBorder, var(--focus)); outline-offset: -1px;
+}
+body.vscode-high-contrast .sidebar-item:hover, body.vscode-high-contrast .menu-item:hover { outline: 1px dashed var(--vscode-contrastActiveBorder, var(--focus)); outline-offset: -1px; }
+
+/* Settings → Theme would change nothing here: say who decides instead. */
+.spec-row:has(> label > input[name="set-theme"]) > label { display: none; }
+.spec-row:has(> label > input[name="set-theme"])::after { content: 'Follows VS Code (setting: API Workbench › Theme)'; font-size: 12px; }

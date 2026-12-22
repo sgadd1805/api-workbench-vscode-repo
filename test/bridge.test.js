@@ -9,13 +9,20 @@ const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'webview', 'bridge.js'), 'utf8');
 
-function page() {
+function page({ toolsPage = null } = {}) {
   const posted = [], listeners = {};
   class Node { constructor() { this.isConnected = true; this.clicks = 0; } dispatchEvent() { this.clicks++; this.onclick?.(); return true; } }
+  class HTMLIFrameElement {
+    get src() { return this.url; }
+    set src(url) { this.url = url; }
+    addEventListener(type, fn) { (this.on ||= []).push(fn); }
+  }
   const win = {
+    HTMLIFrameElement, setTimeout,
+    performance: { getEntriesByType: () => [{ name: 'https://webview/fake.html?id=1' }] },
     posted, Node,
     acquireVsCodeApi: () => ({ postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) }),
-    document: { currentScript: { dataset: { query: '' } }, documentElement: { style: {} } },
+    document: { querySelector: () => (toolsPage ? { content: toolsPage } : null), currentScript: { dataset: { query: '' } }, documentElement: { style: {} } },
     history: { replaceState() {} },
     location: { href: 'https://webview/index.html' },
     addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); },
@@ -74,4 +81,19 @@ test('confirm outside a click (a key, a timer, after an await) is never confirme
   assert.equal(w.posted.filter((m) => m.type === 'confirm').length, 0);
   assert.match(w.posted.at(-1).message, /Discard changes\? \(Not confirmed/);
   assert.equal(earlier.clicks, 0);
+});
+
+test('the Tools iframe starts from VS Code\'s empty document and gets the page the host sent; other frames are untouched', async () => {
+  const w = page({ toolsPage: '<p>Tools</p>' });
+  const other = new w.HTMLIFrameElement();
+  other.src = 'https://example.com/tools.html';
+  assert.deepEqual([other.src, other.on], ['https://example.com/tools.html', undefined]);
+
+  const frame = new w.HTMLIFrameElement(), did = [];
+  frame.contentDocument = { open: () => did.push('open'), write: (h) => did.push(h), close: () => did.push('close') };
+  frame.src = 'tools.html?embedded=1';
+  assert.equal(frame.src, 'https://webview/fake.html?id=1');
+  frame.on[0]({ stopImmediatePropagation: () => did.push('load hidden from the app') });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(did, ['load hidden from the app', 'open', '<p>Tools</p>', 'close']);
 });
