@@ -5,6 +5,7 @@
 //   ipcRenderer.on             ← events the host sends with webContents.send
 //   contextBridge              → a plain property on window (the page is the only code in this webview)
 //   webFrame.setZoomFactor     → CSS zoom
+// It also lets the side panel's Tools iframe load (see toolsPage).
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
@@ -15,6 +16,31 @@
   // The page's query (logs.html?id=…), which a webview's own URL can't carry: put in place of the webview's.
   const query = document.currentScript?.dataset.query || '';
   history.replaceState(null, '', location.href.split(/[?#]/)[0] + (query ? '?' + query : ''));
+
+  // The side panel's iframe asks for tools.html by URL, which VS Code doesn't serve to a frame inside a webview. So it
+  // starts as VS Code itself starts this page: from the same empty document (its address names the webview, which is
+  // how VS Code knows whose files are asked for), with the page then written into it. The page's text is the copy
+  // host/panels.js put in this one.
+  const toolsPage = document.querySelector('meta[name="aw-tools-page"]')?.content;
+  const emptyDocument = performance.getEntriesByType('navigation')[0]?.name; // not location: VS Code's document.open changed that
+  if (toolsPage && emptyDocument) {
+    const src = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+      ...src,
+      set(url) {
+        if (!/^tools\.html(\?|$)/.test(url)) { src.set.call(this, url); return; }
+        this.addEventListener('load', (e) => {
+          e.stopImmediatePropagation(); // the app waits for load to know Tools is ready: only the next one says so
+          // After this event: a page written while its frame's load is being handled never gets a load of its own.
+          setTimeout(() => {
+            const doc = this.contentDocument;
+            doc.open(); doc.write(toolsPage); doc.close();
+          });
+        }, { once: true });
+        src.set.call(this, emptyDocument);
+      },
+    });
+  }
 
   const revive = (v) => {
     if (Array.isArray(v)) return v.map(revive);

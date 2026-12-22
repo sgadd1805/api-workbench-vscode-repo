@@ -1,0 +1,41 @@
+/* Fits API Workbench's pages (made for a 1320 px window) to an editor tab, which is often half that wide. Loaded after
+   the app's own styles in every page (host/panels.js). Colours are in theme.css. */
+
+/* VS Code styles <code> for its own theme, which the app's page may not be in. */
+code { color: inherit; background: var(--hover-2); }
+
+/* Top bar: the editor tab already says API Workbench, so only the logo stays; buttons wrap instead of being cut off. */
+.topbar { flex-wrap: wrap; justify-content: flex-start; gap: 6px 12px; padding: 6px 12px; }
+.app-title { font-size: 0; gap: 0; }
+.topbar-search { margin: 0; min-width: 130px; white-space: nowrap; }
+.topbar-right { flex-wrap: wrap; margin-left: auto; gap: 6px; }
+.topbar .btn-ghost { white-space: nowrap; }
+
+/* Method, URL and Send on one line; the request's other buttons, smaller, on the next. */
+.url-bar { gap: 6px; }
+.url-bar::before { content: ''; order: 1; flex-basis: 100%; }
+.url-bar > .btn-ghost { order: 2; padding: 2px 8px; font-size: 12px; }
+.url-bar .method-select { flex: none; width: auto; max-width: 100px; }
+.url-bar .url-field { flex: 1 1 100px; min-width: 100px; }
+
+/* Tabs and the status line wrap, so none is out of reach. */
+.tabs, .status-line { flex-wrap: wrap; }
+.status-line { gap: 6px 14px; }
+.status-line > * { white-space: nowrap; }
+
+/* No room for request and response side by side: stacked, whatever the split setting says. */
+@media (max-width: 720px) {
+  .workspace.split-row { flex-direction: column; }
+  .workspace.split-row > .request-panel { width: 100% !important; height: 45%; }
+  .workspace.split-row > .split-handle { pointer-events: none; }
+  /* Nor for the side panel: it lies over the request, until it's closed. */
+  .main { position: relative; }
+  .side-panel { position: absolute; inset: 0 0 0 auto; width: min(400px, 100% - 40px) !important; max-width: none; z-index: 10; box-shadow: 0 0 16px rgba(0, 0, 0, 0.3); }
+  .side-resize-handle { display: none !important; }
+}
+@media (max-width: 1100px) {
+  /* … which is sooner with the side panel open. */
+  body:has(#side-panel:not([style*="display: none"], [style*="display:none"])) .workspace.split-row { flex-direction: column; }
+  body:has(#side-panel:not([style*="display: none"], [style*="display:none"])) .workspace.split-row > .request-panel { width: 100% !important; height: 45%; }
+  body:has(#side-panel:not([style*="display: none"], [style*="display:none"])) .workspace.split-row > .split-handle { pointer-events: none; }
+}

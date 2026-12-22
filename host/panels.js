@@ -26,6 +26,9 @@ function pack(value) {
 
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+// apiWorkbench.theme: "vscode" (default), VS Code's colours and fonts | "app", the app's own (Settings → Theme).
+const followsVsCode = (vscode) => vscode.workspace.getConfiguration('apiWorkbench').get('theme', 'vscode') !== 'app';
+
 // The channels a page may call: the ones the package's preload.js uses, as Electron's preload is the only way
 // a page reaches ipcMain there. A page message naming any other channel is refused.
 function preloadChannels() {
@@ -39,19 +42,28 @@ const refused = (channel) => new Error(`Refused '${channel}': not a channel API 
 
 // The page's HTML with the <base> and the bridge, and its own Content-Security-Policy with the webview's
 // resource origin in place of 'self' (each page keeps its own policy: only the main one allows eval and workers).
-function pageHtml(vscode, webview, bridgeFile, file, query) {
-  const root = webview.asWebviewUri(vscode.Uri.file(UPSTREAM)).toString().replace(/\/?$/, '/');
-  const bridge = webview.asWebviewUri(vscode.Uri.file(bridgeFile)).toString();
+// After the app's styles come ours: layout.css always, theme.css unless apiWorkbench.theme is "app".
+//   embedded: the page goes in an iframe inside the main page (webview/bridge.js), whose electronAPI it uses: no bridge.
+function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false } = {}) {
+  const uri = (p) => attr(webview.asWebviewUri(vscode.Uri.file(p)).toString());
+  const ours = (name) => uri(path.join(path.dirname(bridgeFile), name));
   const html = fs.readFileSync(path.join(UPSTREAM, file), 'utf8');
   const own = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"[^>]*>/i.exec(html)?.[1] || "default-src 'self'";
   const csp = own.replace(/'self'/g, webview.cspSource);
-  const head = `<meta http-equiv="Content-Security-Policy" content="${attr(csp)}" />
-  <base href="${attr(root)}" />
-  <script src="${attr(bridge)}" data-query="${attr(query || '')}"></script>
+  // The main page shows Tools in an iframe, but VS Code serves a webview's files to its own page only, so
+  // tools.html can't load there by URL: the bridge gives the iframe this copy instead.
+  const tools = file === 'index.html' ? `<meta name="aw-tools-page" content="${attr(pageHtml(vscode, webview, bridgeFile, 'tools.html', '', { embedded: true }))}" />\n  ` : '';
+  const scripts = embedded ? `<script src="${ours('embedded.js')}"></script>`
+    : `${tools}<script src="${uri(bridgeFile)}" data-query="${attr(query || '')}"></script>
   <script src="preload.js"></script>`;
+  const head = `<meta http-equiv="Content-Security-Policy" content="${attr(csp)}" />
+  <base href="${uri(UPSTREAM).replace(/\/?$/, '/')}" />
+  ${scripts}`;
+  const styles = ['layout.css', ...(followsVsCode(vscode) ? ['theme.css'] : [])].map((name) => `  <link rel="stylesheet" href="${ours(name)}" />\n`).join('');
   // Fails closed: a page whose own policy was removed but where ours couldn't go in must not load.
   let inserted = false;
   const out = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\s*/i, '')
+    .replace(/<\/head>/i, (m) => styles + m)
     .replace(/<meta\s+charset=["']?utf-8["']?\s*\/?>/i, (m) => { inserted = true; return `${m}\n  ${head}`; });
   if (!inserted) throw new Error(`Couldn't add the Content-Security-Policy to ${file}: no <meta charset="UTF-8"> found`);
   return out;

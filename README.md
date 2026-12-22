@@ -23,6 +23,7 @@ The **API Workbench** icon in the activity bar opens a view with the same action
 | Setting | Default | What it does |
 |---|---|---|
 | `apiWorkbench.dataFolder` | `desktop` | `desktop` shares the desktop app's data folder: projects, history, accounts and settings, secrets included. `extension` keeps the extension's own. Takes effect after a window reload. |
+| `apiWorkbench.theme` | `vscode` | `vscode` uses VS Code's color theme and fonts, and changes with them. `app` uses the app's own look (its Settings → Theme). Takes effect the next time a tab is opened. |
 | `apiWorkbench.openLinksIn` | `vscode` | Where web pages the app opens are shown: a VS Code tab (Simple Browser) or your default `browser`. |
 | `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** uses; empty for the system default. |
 | `apiWorkbench.audioMessageBaud` | `100` | Speed of **Play Text as Sound** and **Save Text as Audio** (50, 100, 200 or 400 bits per second); **Decode** tries it first, then the others. |
@@ -83,6 +84,10 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
   panels (`host/panels.js`).
   - A `<base>` points at the package, so its ES modules, styles and assets load as they are.
   - Each page keeps its own Content-Security-Policy, with the webview's resource origin in place of `'self'`.
+  - After the app's styles come `webview/layout.css` (fits the pages to an editor tab) and `webview/theme.css` (VS Code's
+    colors and fonts, unless `apiWorkbench.theme` is `app`).
+  - VS Code doesn't serve files to a frame inside a webview, so the side panel's Tools iframe gets its page from the
+    main one (`webview/bridge.js`, `webview/embedded.js`).
 - **The bridge:** `webview/bridge.js` stands in for Electron's `ipcRenderer`. Then the app's own `preload.js`
   runs unchanged and builds `window.electronAPI`, so the UI calls the backend exactly as in the desktop app.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead
