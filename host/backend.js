@@ -27,7 +27,7 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
   require('./login').register(ipc, vscode, { focus: () => openMain() }); // after main/login.js, main/oauth.js and main/claude.js: replaces their login-window channels
   const terminal = require('./terminal').register(ipc, vscode);
-  require('./desktoponly').register(ipc, { main: () => windows.main });
+  require('./desktoponly').register(ipc, vscode, { main: () => windows.main });
   const mcp = shared ? guardDesktopMcp(ipc, userDataDir) : null;
   const winMod = require('api-workbench/main/windows.js');
   const { windows, alive } = winMod;

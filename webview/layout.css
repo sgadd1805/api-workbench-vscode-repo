@@ -15,6 +15,9 @@ code { color: inherit; background: var(--hover-2); }
    app opens, such as a changed file on the Git page, still open in its editor. */
 #activity-bar [data-icon="files"], #activity-bar [data-icon="search"], #activity-bar [data-icon="audio"], .sidebar-item[data-action="open-audio"] { display: none; }
 
+/* The app's notices, some with a button: on the left, as VS Code's own notifications cover the bottom right. */
+.notice { left: 16px; right: auto; max-width: min(480px, calc(100vw - 32px)); }
+
 /* Method, URL and Send on one line; the request's other buttons, smaller, on the next. */
 .url-bar { gap: 6px; }
 .url-bar::before { content: ''; order: 1; flex-basis: 100%; }

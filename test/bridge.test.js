@@ -63,6 +63,13 @@ test('what preload.js exposes can\'t be replaced or changed by page code', () =>
   assert.equal(Object.isFrozen(w.electronAPI), true);
 });
 
+test('an argument left out stays left out in the message\'s JSON; null and the ones before it are kept', () => {
+  const w = page(), { ipcRenderer } = w.require('electron');
+  ipcRenderer.invoke('a', undefined); ipcRenderer.invoke('b', null); ipcRenderer.invoke('c', undefined, 1); ipcRenderer.send('d', undefined);
+  const sent = JSON.parse(JSON.stringify(w.posted.filter((m) => m.channel)));
+  assert.deepEqual(sent.map((m) => m.args), [[], [null], [null, 1], []]);
+});
+
 test('keys that are VS Code\'s don\'t run the app\'s menu commands too; the app keeps the others', () => {
   const pressed = (platform, keys) => {
     const w = page({ platform }), got = [], el = new w.Node(), gone = () => got.push('removed');

@@ -1,7 +1,7 @@
 'use strict';
 // Channels of the desktop app that are about its own window: the menu bar (main/menu.js), and recording a meeting
 // (main/meetings.js), which needs the microphone and the computer's sound that VS Code gives no webview. And its updates
-// (main/update.js): VS Code updates this extension. The pages call them, so they are answered here instead.
+// (main/update.js): VS Code updates this extension. The pages call them, so they are answered here instead. And the folders open in VS Code.
 const path = require('path');
 
 const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
@@ -13,7 +13,9 @@ const MEETING = ['arm', 'start', 'disarm', 'write', 'finish', 'list', 'rename', 
 const MEETING_CHANNELS = MEETING.map((op) => `meeting-${op}`);
 const UPDATE_CHANNELS = ['state', 'check', 'automatic', 'restart', 'releases'].map((op) => `update-${op}`);
 
-function register(ipc, { main }) {
+function register(ipc, vscode, { main }) {
+  // The app offers to import an api-client.json at the root of one of these. The desktop app's answer: none.
+  ipc.wrap('open-folders', () => () => (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath));
   ipc.handle('menu-set', () => true); // VS Code has its own menus; the app's commands are in its ⌘K palette
   ipc.handle('window-do', (_e, what) => { if (what === 'close') main()?.close(); return false; }); // → is it full screen
   ipc.handle('app-root', () => UPSTREAM);
