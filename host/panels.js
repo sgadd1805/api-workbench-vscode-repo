@@ -59,8 +59,8 @@ function preloadChannels() {
   const preload = fs.readFileSync(path.join(UPSTREAM, 'preload.js'), 'utf8');
   const of = (re) => new Set([...preload.matchAll(re)].map((m) => m[1]));
   const channels = { invoke: of(/(?:\binv|ipcRenderer\.invoke)\(\s*'([\w-]+)'/g), send: of(/ipcRenderer\.send\(\s*'([\w-]+)'/g) };
-  for (const c of MEETING_CHANNELS) channels.invoke.add(c);
   if (!channels.invoke.size) throw new Error('Couldn\'t read the channels from API Workbench\'s preload.js');
+  for (const c of MEETING_CHANNELS) channels.invoke.add(c);
   return channels;
 }
 const refused = (channel) => new Error(`Refused '${channel}': not a channel API Workbench's pages use`);
