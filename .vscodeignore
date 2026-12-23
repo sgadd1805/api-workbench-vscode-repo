@@ -9,3 +9,12 @@ README.md
 MARKETPLACE.md
 node_modules/node-pty/**
 node_modules/node-addon-api/**
+node_modules/electron-updater/**
+node_modules/builder-util-runtime/**
+node_modules/fs-extra/**
+node_modules/jsonfile/**
+node_modules/universalify/**
+node_modules/lazy-val/**
+node_modules/lodash.escaperegexp/**
+node_modules/lodash.isequal/**
+node_modules/tiny-typed-emitter/**

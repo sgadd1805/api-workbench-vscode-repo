@@ -2,8 +2,8 @@
 // API Workbench's main process inside the extension host: the same main/*.js modules, in the same order as
 // the desktop app's main.js, registered on host/ipc.js instead of Electron's ipcMain, with host/electron.js
 // answering their require('electron'). Not loaded: main.js itself (app lifecycle) and main/security.js's
-// hardening, which is about Electron windows (webviews are VS Code's to sandbox). main/terminal.js, main/menu.js and
-// main/meetings.js have stand-ins (host/terminal.js, host/desktoponly.js).
+// hardening, which is about Electron windows (webviews are VS Code's to sandbox). main/terminal.js, main/menu.js,
+// main/meetings.js and main/update.js have stand-ins (host/terminal.js, host/desktoponly.js).
 const fs = require('fs');
 const { install, quit } = require('./electron');
 const { createIpc } = require('./ipc');
