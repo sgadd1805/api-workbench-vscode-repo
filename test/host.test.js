@@ -190,6 +190,22 @@ test('Login → Open opens the URL in a VS Code tab; Use session and Investigate
   assert.equal((await fake.invoke(main, 'hide-login-window')).value, true);
 });
 
+test('a token source\'s browser sign-in opens in the user\'s own browser, its address as it is, and gets the code back', async () => {
+  const opts = { id: 's1', authUrl: 'https://id.example.com/authorize', clientId: 'app', scope: 'openid email', redirectUri: 'http://127.0.0.1/callback', params: [] };
+  const opened = fake.calls.openExternal.length;
+  const answer = fake.invoke(main, 'oauth-sign-in', opts);
+  while (fake.calls.openExternal.length === opened) await new Promise((r) => setTimeout(r, 10));
+  const url = fake.calls.openExternal.at(-1);
+  assert.match(url, /scope=openid\+email/);
+  const q = new URL(url).searchParams;
+  await fetch(`${q.get('redirect_uri')}?code=c0de&state=${q.get('state')}`);
+  const { value } = await answer;
+  assert.deepEqual([value.ok, value.code, value.redirectUri], [true, 'c0de', q.get('redirect_uri')], JSON.stringify(value));
+
+  const other = await fake.invoke(main, 'oauth-sign-in', { ...opts, redirectUri: 'https://app.example.com/callback' });
+  assert.match(other.value.error, /has to be on this computer/);
+});
+
 test('alert and confirm from a page are shown by VS Code; the confirm answer goes back to that page', async () => {
   main.send({ type: 'alert', message: 'Open failed: x' });
   assert.deepEqual(fake.calls.warnings.at(-1), { message: 'Open failed: x', rest: [] });

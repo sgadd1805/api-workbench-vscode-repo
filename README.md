@@ -122,6 +122,8 @@ have to be added to `MODULES` in `host/backend.js`; a test fails if a channel th
   refuse to run inside another page; the message after **Open** offers your own browser for those (or set
   `apiWorkbench.openLinksIn` to `browser`). **Use session**, the login window's network capture and **Investigate**
   say so when used; **Import → HAR…** with a HAR saved from your browser still works.
+- **Token sources with browser sign-in** (OAuth 2.0 with PKCE) open your own browser, and need a redirect URL on this computer, such
+  as `http://localhost/callback`. Other redirect URLs need the desktop app's sign-in window.
 - **The terminal is VS Code's.** A shell the app starts, and commands it runs from Project commands, open in VS Code's
   Terminal panel, with the active environment's variables. The app's own Terminal tab only says where the shell is.
 - **Files, file search and Audio** have no icons in the app's left bar: VS Code and the extension's own commands do these. A file

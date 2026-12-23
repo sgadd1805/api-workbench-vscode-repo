@@ -10,8 +10,8 @@ const { createIpc } = require('./ipc');
 const { createPanels } = require('./panels');
 const { guardDesktopMcp } = require('./sync');
 
-const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'accounts', 'claude', 'files', 'fileindex', 'projectfiles',
-  'localhistory', 'cleanup', 'projectcommands', 'history', 'specs', 'git', 'gitrepo', 'logs', 'db', 'preflight', 'dbsnapshots',
+const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
+  'projectfiles', 'localhistory', 'cleanup', 'projectcommands', 'history', 'specs', 'git', 'gitrepo', 'logs', 'db', 'preflight', 'dbsnapshots',
   'runs', 'timeline', 'tasks', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws',
   'otel', 'backup', 'timings', 'mcp', 'audio'];
 
@@ -25,7 +25,7 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const panels = createPanels({ vscode, ipc, extensionPath });
   await install(vscode, { userDataDir, secrets, state, panels, cipher });
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
-  require('./login').register(ipc, vscode); // after main/login.js and main/claude.js: replaces their login-window channels
+  require('./login').register(ipc, vscode, { focus: () => openMain() }); // after main/login.js, main/oauth.js and main/claude.js: replaces their login-window channels
   const terminal = require('./terminal').register(ipc, vscode);
   require('./desktoponly').register(ipc, { main: () => windows.main });
   const mcp = shared ? guardDesktopMcp(ipc, userDataDir) : null;

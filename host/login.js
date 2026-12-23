@@ -3,7 +3,9 @@
 // window whose cookies and network traffic the app reads; VS Code has nothing like it. So Open opens the URL
 // in a VS Code tab (Simple Browser, host/browser.js) or the user's own browser, and Use session /
 // Investigate, which need that window, say what to do instead.
-// Registered after main/login.js and main/claude.js, replacing their handlers for these channels.
+// A token source's browser sign-in (main/oauth.js) works with a redirect address on this computer, in the user's own
+// browser: providers refuse to be shown inside another page. Any other address needs a window of the desktop app.
+// Registered after main/login.js, main/oauth.js and main/claude.js, replacing their handlers for these channels.
 const { openLink } = require('./browser');
 
 const OPEN_IN_BROWSER = 'Open in Browser';
@@ -14,8 +16,10 @@ const COPY_BY_HAND = 'Copy the cookie or token from your browser\'s developer to
 const NO_SESSION = `Use session can't read your browser's cookies in VS Code. ${COPY_BY_HAND}`;
 const NO_INVESTIGATE = 'Investigate needs the desktop app\'s login window, which VS Code doesn\'t have. Use Import → HAR… '
   + 'with a HAR saved from your browser\'s Network panel instead.';
+const NO_SIGN_IN_WINDOW = 'In VS Code the redirect URL has to be on this computer, such as http://localhost/callback: any other one '
+  + 'needs the desktop app\'s sign-in window. Add such an address to the client at your sign-in provider, or sign in in the desktop app.';
 
-function register(ipc, vscode) {
+function register(ipc, vscode, { focus = () => {} } = {}) {
   const replace = (channel, fn) => { ipc.removeHandler(channel); ipc.handle(channel, fn); };
 
   replace('open-login-window', async (_e, { url } = {}) => {
@@ -39,6 +43,14 @@ function register(ipc, vscode) {
       vscode.window.showInformationMessage(`Opened ${target.host} in your browser. After you sign in there: ${COPY_BY_HAND}`);
     }
     return { ok: true, error: null };
+  });
+  const signInUi = {
+    async openBrowser(url) { if (!(await openLink(vscode, url, { external: true }))) throw new Error('VS Code didn\'t open your browser'); },
+    openWindow() { throw new Error(NO_SIGN_IN_WINDOW); },
+    focus,
+  };
+  replace('oauth-sign-in', async (_e, opts) => {
+    try { return { ok: true, ...(await require('api-workbench/main/oauth.js').signIn(opts, signInUi)) }; } catch (err) { return { ok: false, error: err.message, cancelled: !!err.cancelled }; }
   });
   replace('hide-login-window', () => true);
   replace('login-session', () => ({ ok: false, error: NO_SESSION }));

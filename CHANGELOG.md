@@ -9,6 +9,9 @@
   - **Git page** (graph, staging by line, branches, stashes, worktrees), comparing branches, and a Performance page.
   - **Swagger viewer,** project commands, a to-do list, and fake services.
 - With the desktop app open too, what either saves is merged instead of the last one to save winning. The desktop app has to be up to date.
+- **Auth:** OAuth 2.0 browser sign-in (with a redirect URL on this computer), API key, AWS Signature, Digest and NTLM.
+- **Import** Insomnia and Bruno collections; Postman imports keep form data, scripts, auth and environments.
+- GraphQL subscriptions run as live connections, and cookies are kept separately for each site.
 - gRPC methods can be loaded from the server (reflection), without a `.proto` file.
 - The app's terminal opens in VS Code's Terminal panel.
 - Keys that VS Code uses itself, such as Ctrl+N and Ctrl+Shift+F, no longer also run the app's command.
