@@ -2,9 +2,13 @@
 test/**
 *.vsix
 .gitignore
+.github/**
 node_modules/api-workbench/test/**
 node_modules/api-workbench/start.bat
 node_modules/api-workbench/TODO.md
+node_modules/api-workbench/AGENTS.md
+node_modules/api-workbench/CLAUDE.md
+node_modules/api-workbench/.github/**
 README.md
 MARKETPLACE.md
 node_modules/node-pty/**

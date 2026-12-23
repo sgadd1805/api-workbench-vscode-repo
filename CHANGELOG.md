@@ -13,6 +13,7 @@
 - **Import** Insomnia and Bruno collections; Postman imports keep form data, scripts, auth and environments.
 - GraphQL subscriptions run as live connections, and cookies are kept separately for each site.
 - gRPC methods can be loaded from the server (reflection), without a `.proto` file.
+- Updated the WebSocket and certificate libraries (ws, node-forge) to versions without known vulnerabilities.
 - The app's terminal opens in VS Code's Terminal panel.
 - **Tab history:** the clock at the end of the app's tabs, or Ctrl+Alt+H (⌃⌥H), lists the tabs you had in front, open or
   closed, and is still there after VS Code restarts.
