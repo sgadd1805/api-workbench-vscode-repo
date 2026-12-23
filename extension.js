@@ -11,6 +11,7 @@ const { startBackend } = require('./host/backend');
 const { resolveDataFolder } = require('./host/desktop');
 const { createRecorder } = require('./host/recorder');
 const { createAudioMessages } = require('./host/audiomessages');
+const { createSectionsView } = require('./host/sections');
 
 const SHARED_NOTICE = 'api-workbench.sharedNoticeShown';
 const NOT_FOUND_NOTICE = 'api-workbench.desktopNotFoundShown';
@@ -18,6 +19,7 @@ const NOT_FOUND_NOTICE = 'api-workbench.desktopNotFoundShown';
 let backend = null;
 let starting = null;
 let recorder = null;
+let sections = null;
 
 const dataSetting = () => vscode.workspace.getConfiguration('apiWorkbench').get('dataFolder', 'desktop');
 
@@ -71,11 +73,23 @@ function ensureBackend(context) {
     secrets: context.secrets,
     state: context.globalState,
     extensionPath: context.extensionPath,
+    onBar: (icons) => sections.follow(icons),
   })).then((b) => (backend = b)).catch((err) => {
     starting = null;
     if (!err.shown) vscode.window.showErrorMessage(`API Workbench couldn't start: ${err.message}`); // shown: host/electron.js said why
     throw err;
   }));
+}
+
+// The view's Audio icon. The app's Audio page needs the microphone, which VS Code gives no webview: the extension's own commands.
+async function pickAudio() {
+  const picked = await vscode.window.showQuickPick([
+    recorder.active() ? { label: '$(debug-stop) Stop Recording', command: 'apiWorkbench.stopRecording' } : { label: '$(record) Record Audio', command: 'apiWorkbench.recordAudio' },
+    { label: '$(unmute) Play Text as Sound…', command: 'apiWorkbench.playAudioMessage' },
+    { label: '$(save) Save Text as Audio…', command: 'apiWorkbench.encodeAudioMessage' },
+    { label: '$(search) Decode Audio Message…', command: 'apiWorkbench.decodeAudioMessage' },
+  ], { title: 'Audio' });
+  if (picked) await vscode.commands.executeCommand(picked.command);
 }
 
 function activate(context) {
@@ -95,7 +109,7 @@ function activate(context) {
   command('apiWorkbench.showDataFolder', (b) => vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(b.dataDir)));
 
   // Recording runs on its own (ffmpeg or sox from the extension host, host/recorder.js): no backend needed.
-  recorder = createRecorder({ vscode });
+  recorder = createRecorder({ vscode, onChange: (on) => sections.recording(on) });
   standalone('apiWorkbench.recordAudio', () => recorder.start());
   standalone('apiWorkbench.stopRecording', () => recorder.stop());
   // Text sent as sound (audiomodem.py's format), from and to WAV files: no backend needed either.
@@ -104,8 +118,16 @@ function activate(context) {
   standalone('apiWorkbench.encodeAudioMessage', () => messages.encode());
   standalone('apiWorkbench.playAudioMessage', () => messages.play());
 
-  // The activity bar's API Workbench view: empty, so VS Code shows its welcome buttons (package.json viewsWelcome).
-  subscribe(vscode.window.registerTreeDataProvider('apiWorkbench.home', { getChildren: () => [], getTreeItem: (x) => x }));
+  standalone('apiWorkbench.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', 'apiWorkbench'));
+
+  // The activity bar's API Workbench view: the app's left bar (host/sections.js).
+  sections = createSectionsView({
+    vscode, extensionPath: context.extensionPath, state: context.globalState,
+    onPick: async (id) => {
+      try { if (id === 'audio') await pickAudio(); else (await ensureBackend(context)).openSection(id); } catch (err) { if (id === 'audio' || backend) vscode.window.showErrorMessage(err.message); }
+    },
+  });
+  subscribe(vscode.window.registerWebviewViewProvider('apiWorkbench.home', sections));
 
   // Which data folder is used is settled when the backend starts: a change needs a reload once it's running.
   subscribe(vscode.workspace.onDidChangeConfiguration((e) => {

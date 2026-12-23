@@ -20,7 +20,9 @@
 - Fixed: **Tools** in the side panel was blank.
 - Fits narrow tabs: buttons and tabs wrap instead of being cut off, the method, URL and Send share a line, and the
   request and response stack when there's no room side by side.
-- The activity bar view groups its actions, and shows **Stop Recording** while recording.
+- The activity bar view has the desktop app's icons (Requests, Files, Source control, Database, GitLab and the rest) in place of the
+  list of links. Each opens its section in the app's tab. Audio lists the audio commands; the data folder and the extension's
+  settings are in the view's **⋯** menu.
 
 ## 0.1.1
 

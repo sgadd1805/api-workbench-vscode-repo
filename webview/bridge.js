@@ -5,7 +5,8 @@
 //   ipcRenderer.on             ← events the host sends with webContents.send
 //   contextBridge              → a plain property on window (the page is the only code in this webview)
 //   webFrame.setZoomFactor     → CSS zoom
-// It also lets the side panel's Tools iframe load (see toolsPage).
+// It also lets the side panel's Tools iframe load (see toolsPage), and links the app's left bar to the activity bar's
+// view (host/sections.js).
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
@@ -65,6 +66,9 @@
         confirmedOnce = true;
         try { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window })); } finally { confirmedOnce = false; }
       }
+    } else if (m?.type === 'section') {
+      wanted = m;
+      openWanted();
     } else if (m?.type === 'event') {
       const args = revive(m.args || []);
       for (const fn of listeners.get(m.channel) || []) {
@@ -136,6 +140,30 @@
   };
   Node.prototype.addEventListener = function (type, fn, ...rest) { return addEventListener.call(this, type, forKeys(type, fn), ...rest); };
   Node.prototype.removeEventListener = function (type, fn, ...rest) { return removeEventListener.call(this, type, forKeys(type, fn), ...rest); };
+
+  // The app's left bar (index.html's #activity-bar, drawn anew on every change): what it shows goes to the activity bar's
+  // view, and an icon picked there is clicked here. One picked while the app is starting waits for the bar.
+  let wanted = null, reported = '';
+  const barIcon = (id) => document.querySelector(id === 'settings' ? '#activity-bar [data-action="open-settings"]' : `#activity-bar [data-icon="${id}"]`);
+  function openWanted() {
+    if (!wanted || !document.querySelector('#activity-bar button')) return;
+    const { id, toggle } = wanted, el = barIcon(id);
+    wanted = null;
+    // A dialog is answered first, as in the app, where it covers the bar. A section that is open already is closed by
+    // its icon, which is only meant when the user could see it.
+    if (!el || document.querySelector('#modal-root .modal') || (!toggle && el.getAttribute('aria-pressed') === 'true')) return;
+    el.click();
+  }
+  function reportBar() {
+    const icons = [...document.querySelectorAll('#activity-bar [data-icon]')].map((el) => ({
+      id: el.dataset.icon, on: el.getAttribute('aria-pressed') === 'true', badge: el.querySelector('.activity-badge')?.textContent || '', hint: el.title }));
+    const text = JSON.stringify(icons);
+    if (text !== reported) { reported = text; vscode.postMessage({ type: 'bar', icons }); }
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.getElementById('activity-bar');
+    if (bar) new MutationObserver(() => { reportBar(); openWanted(); }).observe(bar, { childList: true });
+  });
 
   const electron = { ipcRenderer, contextBridge, webFrame };
   // preload.js is CommonJS, runs right after this script and requires electron once, at its top. That one

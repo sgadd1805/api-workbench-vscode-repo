@@ -81,11 +81,11 @@ const MIC_HINT = {
   win32: ' If Windows keeps desktop apps from the microphone, turn on Settings → Privacy & security → Microphone → Let desktop apps access your microphone.',
 };
 
-// options: { vscode, spawn, execFile, platform, env, findTool } (all but vscode for tests)
+// options: { vscode, onChange(recording), and for tests: spawn, execFile, platform, env, findTool }
 // → { start(), stop() → Promise (the file finished), active() }
-function createRecorder({ vscode, spawn = nodeSpawn, execFile = nodeExecFile, platform = process.platform, env = process.env, findTool: find = findTool }) {
+function createRecorder({ vscode, onChange = () => {}, spawn = nodeSpawn, execFile = nodeExecFile, platform = process.platform, env = process.env, findTool: find = findTool }) {
   let current = null; // the recording under way
-  const setContext = (on) => Promise.resolve(vscode.commands.executeCommand('setContext', CONTEXT_KEY, on)).catch(() => {});
+  const setContext = (on) => { onChange(on); return Promise.resolve(vscode.commands.executeCommand('setContext', CONTEXT_KEY, on)).catch(() => {}); };
   const device = () => String(vscode.workspace.getConfiguration('apiWorkbench').get('recordingDevice', '') || '').trim();
 
   function missing() {

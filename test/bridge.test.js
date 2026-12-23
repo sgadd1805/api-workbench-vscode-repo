@@ -9,8 +9,16 @@ const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'webview', 'bridge.js'), 'utf8');
 
-function page({ toolsPage = null, platform = 'Linux x86_64' } = {}) {
-  const posted = [], listeners = {}, onDocument = [];
+// bar: the app's left bar, { id: { on, badge, title, clicks } }; barDrawn() plays the app drawing it.
+function page({ toolsPage = null, platform = 'Linux x86_64', bar = {}, modal = () => false } = {}) {
+  const posted = [], listeners = {}, onDocument = [], observers = [], ready = [];
+  const button = (id) => ({ dataset: { icon: id }, title: bar[id].title || id, getAttribute: () => String(!!bar[id].on), querySelector: () => (bar[id].badge ? { textContent: bar[id].badge } : null), click() { bar[id].clicks = (bar[id].clicks || 0) + 1; } });
+  const find = (selector) => {
+    if (selector === 'meta[name="aw-tools-page"]') return toolsPage ? { content: toolsPage } : null;
+    if (selector === '#modal-root .modal') return modal() ? {} : null;
+    const id = selector === '#activity-bar button' ? Object.keys(bar)[0] : selector.includes('open-settings') ? 'settings' : /data-icon="(\w+)"/.exec(selector)?.[1];
+    return bar[id] ? button(id) : null;
+  };
   class Node { addEventListener(type, fn) { onDocument.push([type, fn]); } removeEventListener(type, fn) { const i = onDocument.findIndex(([t, f]) => t === type && f === fn); if (i >= 0) onDocument.splice(i, 1); } constructor() { this.isConnected = true; this.clicks = 0; } dispatchEvent() { this.clicks++; this.onclick?.(); return true; } }
   class HTMLIFrameElement {
     get src() { return this.url; }
@@ -23,7 +31,9 @@ function page({ toolsPage = null, platform = 'Linux x86_64' } = {}) {
     posted, Node, navigator: { platform },
     press: (key) => { for (const [type, fn] of onDocument) if (type === 'keydown') fn(key); },
     acquireVsCodeApi: () => ({ postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) }),
-    document: { querySelector: () => (toolsPage ? { content: toolsPage } : null), currentScript: { dataset: { query: '' } }, documentElement: { style: {} } },
+    MutationObserver: class { constructor(fn) { observers.push(fn); } observe() {} },
+    barDrawn: () => { for (const fn of ready.splice(0)) fn(); for (const fn of observers) fn(); },
+    document: { querySelector: find, querySelectorAll: () => Object.keys(bar).filter((id) => id !== 'settings').map(button), getElementById: () => ({}), addEventListener: (_type, fn) => ready.push(fn), currentScript: { dataset: { query: '' } }, documentElement: { style: {} } },
     history: { replaceState() {} },
     location: { href: 'https://webview/index.html' },
     addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); },
@@ -110,4 +120,24 @@ test('the Tools iframe starts from VS Code\'s empty document and gets the page t
   frame.on[0]({ stopImmediatePropagation: () => did.push('load hidden from the app') });
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(did, ['load hidden from the app', 'open', '<p>Tools</p>', 'close']);
+});
+
+test('the left bar: what it shows is reported when it changes, and a section picked in the activity bar\'s view is clicked in it', () => {
+  const bar = {}; let modal = false;
+  const w = page({ bar, modal: () => modal }), reports = () => w.posted.filter((m) => m.type === 'bar').map((m) => m.icons);
+  const pick = (id, toggle) => w.deliver({ type: 'section', id, toggle });
+  pick('git', false); // before the app has drawn anything
+  Object.assign(bar, { requests: { on: true }, git: { badge: '3', title: 'Source control (3 changed files)' }, settings: {} });
+  w.barDrawn(); w.barDrawn();
+  assert.equal(bar.git.clicks, 1, 'opened once the bar is there, once');
+  assert.deepEqual(reports(), [[{ id: 'requests', on: true, badge: '', hint: 'requests' }, { id: 'git', on: false, badge: '3', hint: 'Source control (3 changed files)' }]]);
+
+  pick('requests', false);
+  assert.equal(bar.requests.clicks, undefined, 'open already, in a tab that wasn\'t in front: stays open');
+  pick('requests', true);
+  assert.equal(bar.requests.clicks, 1, 'in front: its icon closes it');
+  pick('settings', true); pick('gone', true);
+  assert.equal(bar.settings.clicks, 1);
+  modal = true; pick('git', true);
+  assert.equal(bar.git.clicks, 1, 'a dialog is answered first');
 });
