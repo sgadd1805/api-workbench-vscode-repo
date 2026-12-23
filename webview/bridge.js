@@ -77,15 +77,19 @@
     }
   });
 
+  // Messages are JSON, where undefined becomes null: an argument left out (preload.js passes it on as undefined) has to
+  // stay left out, or a handler's default for it isn't used.
+  const given = (args) => { while (args.length && args[args.length - 1] === undefined) args.pop(); return args; };
+
   const ipcRenderer = {
     invoke(channel, ...args) {
       const id = nextId++;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        vscode.postMessage({ type: 'invoke', id, channel, args });
+        vscode.postMessage({ type: 'invoke', id, channel, args: given(args) });
       });
     },
-    send(channel, ...args) { vscode.postMessage({ type: 'send', channel, args }); },
+    send(channel, ...args) { vscode.postMessage({ type: 'send', channel, args: given(args) }); },
     on(channel, fn) { listeners.set(channel, [...(listeners.get(channel) || []), fn]); return ipcRenderer; },
     once(channel, fn) { const once = (...a) => { ipcRenderer.removeListener(channel, once); fn(...a); }; return ipcRenderer.on(channel, once); },
     removeListener(channel, fn) { listeners.set(channel, (listeners.get(channel) || []).filter((x) => x !== fn)); return ipcRenderer; },

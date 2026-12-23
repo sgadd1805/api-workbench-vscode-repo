@@ -97,6 +97,22 @@ test('dialogs and links go through VS Code', async () => {
   assert.deepEqual(fake.calls.lastSave.filters, { JSON: ['json'], 'All files': ['*'] });
 });
 
+test('the api-client.json picker opens when the page names no file type', async () => {
+  // Through webview/bridge.js's JSON, a type left out has to arrive left out (test/bridge.test.js).
+  const file = path.join(dataDir, 'api-client.json');
+  fs.writeFileSync(file, '{"version":1}');
+  fake.answers.open = file;
+  const r = await fake.invoke(main, 'open-text-file');
+  assert.deepEqual([r.ok, r.value.filePath, r.value.content], [true, file, '{"version":1}']);
+  assert.deepEqual(fake.calls.lastOpen.filters, { JSON: ['json'], 'All files': ['*'] });
+});
+
+test('the page is told the folders open in VS Code, on this computer only', async () => {
+  assert.deepEqual((await fake.invoke(main, 'open-folders')).value, []);
+  fake.vscode.workspace.workspaceFolders = [{ uri: { scheme: 'file', fsPath: '/work/pets' } }, { uri: { scheme: 'vscode-vfs', fsPath: '/remote' } }];
+  try { assert.deepEqual((await fake.invoke(main, 'open-folders')).value, ['/work/pets']); } finally { fake.vscode.workspace.workspaceFolders = undefined; }
+});
+
 test('events: a task streams its log to the page that started it', async () => {
   main.posted.length = 0;
   const r = await fake.invoke(main, 'task-start', { id: 'k1', name: 'Echo', shell: 'sh', command: 'echo hello-from-host', cwd: dataDir, env: [] });

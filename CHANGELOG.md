@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed: **Import → api-client.json** did nothing. The same went for **Requests from an api-client.json**, **Token source from file**,
+  **Restore from backup**, the collection runner's data file, and opening a file in Tools → Diff.
+- An `api-client.json` at the root of the folder open in VS Code is offered for import when API Workbench opens, if no
+  project uses that folder yet.
+- The app's notices show at the bottom left of its tab, where VS Code's own notifications don't cover them.
+- An action that fails says what went wrong, instead of doing nothing.
+
 ## 0.2.0
 
 - Runs the current API Workbench, with what the desktop app gained since October:
