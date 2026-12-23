@@ -9,9 +9,9 @@ const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'webview', 'bridge.js'), 'utf8');
 
-function page({ toolsPage = null } = {}) {
-  const posted = [], listeners = {};
-  class Node { constructor() { this.isConnected = true; this.clicks = 0; } dispatchEvent() { this.clicks++; this.onclick?.(); return true; } }
+function page({ toolsPage = null, platform = 'Linux x86_64' } = {}) {
+  const posted = [], listeners = {}, onDocument = [];
+  class Node { addEventListener(type, fn) { onDocument.push([type, fn]); } removeEventListener(type, fn) { const i = onDocument.findIndex(([t, f]) => t === type && f === fn); if (i >= 0) onDocument.splice(i, 1); } constructor() { this.isConnected = true; this.clicks = 0; } dispatchEvent() { this.clicks++; this.onclick?.(); return true; } }
   class HTMLIFrameElement {
     get src() { return this.url; }
     set src(url) { this.url = url; }
@@ -20,7 +20,8 @@ function page({ toolsPage = null } = {}) {
   const win = {
     HTMLIFrameElement, setTimeout,
     performance: { getEntriesByType: () => [{ name: 'https://webview/fake.html?id=1' }] },
-    posted, Node,
+    posted, Node, navigator: { platform },
+    press: (key) => { for (const [type, fn] of onDocument) if (type === 'keydown') fn(key); },
     acquireVsCodeApi: () => ({ postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) }),
     document: { querySelector: () => (toolsPage ? { content: toolsPage } : null), currentScript: { dataset: { query: '' } }, documentElement: { style: {} } },
     history: { replaceState() {} },
@@ -50,6 +51,19 @@ test('what preload.js exposes can\'t be replaced or changed by page code', () =>
   vm.runInContext('window.electronAPI = { doFetch: () => "fake" }; try { window.electronAPI.doFetch = () => "fake"; } catch {} delete window.electronAPI;', w);
   assert.equal(w.electronAPI.doFetch(), 'real');
   assert.equal(Object.isFrozen(w.electronAPI), true);
+});
+
+test('keys that are VS Code\'s don\'t run the app\'s menu commands too; the app keeps the others', () => {
+  const pressed = (platform, keys) => {
+    const w = page({ platform }), got = [], el = new w.Node(), gone = () => got.push('removed');
+    el.addEventListener('keydown', (e) => got.push(e.name));
+    el.addEventListener('keydown', gone); el.removeEventListener('keydown', gone);
+    for (const [name, code, ...mods] of keys) w.press({ name, code, key: code === 'F11' ? 'F11' : code.replace('Key', ''), ...Object.fromEntries(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'].map((m) => [m, mods.includes(m)])) });
+    return got;
+  };
+  assert.deepEqual(pressed('Linux x86_64', [['new', 'KeyN', 'ctrlKey'], ['find in files', 'KeyF', 'ctrlKey', 'shiftKey'], ['terminal', 'Backquote', 'ctrlKey'], ['full', 'F11'],
+    ['palette', 'KeyK', 'ctrlKey'], ['send', 'Enter', 'ctrlKey'], ['save', 'KeyS', 'ctrlKey'], ['typed', 'KeyN'], ['typed capital', 'KeyF', 'shiftKey']]), ['palette', 'send', 'save', 'typed', 'typed capital']);
+  assert.deepEqual(pressed('MacIntel', [['new', 'KeyN', 'metaKey'], ['source control', 'KeyG', 'ctrlKey', 'shiftKey'], ['line down', 'KeyN', 'ctrlKey']]), ['line down']);
 });
 
 test('confirm during the user\'s click: OK replays that click, and confirm then answers true', () => {

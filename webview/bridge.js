@@ -118,6 +118,25 @@
     return false;
   };
 
+  // Keys that are VS Code's here: it gets every key pressed in a webview too, so the app's menu commands with the same
+  // keys (New Text File, Open File, Find in Files, its terminal …) would run as well as VS Code's own. So its
+  // listeners, on the document and in it, don't hear those. VS Code's own is on the window.
+  const mac = navigator.platform.startsWith('Mac');
+  const isVsCodeKey = (e) => {
+    if (e.key === 'F11' || (e.ctrlKey && e.code === 'Backquote')) return true;
+    if (e.altKey || !(mac ? e.metaKey : e.ctrlKey)) return mac && e.ctrlKey && e.shiftKey && e.code === 'KeyG';
+    return (e.shiftKey ? /^Key[DEFGHSTUW]$/ : /^(Key[JNO]|Comma)$/).test(e.code);
+  };
+  const { addEventListener, removeEventListener } = Node.prototype;
+  const unlessVsCodes = new WeakMap(); // the page's listener → the one that is really added
+  const forKeys = (type, fn) => {
+    if (type !== 'keydown' || typeof fn !== 'function') return fn;
+    if (!unlessVsCodes.has(fn)) unlessVsCodes.set(fn, function (e) { return isVsCodeKey(e) ? undefined : fn.call(this, e); });
+    return unlessVsCodes.get(fn);
+  };
+  Node.prototype.addEventListener = function (type, fn, ...rest) { return addEventListener.call(this, type, forKeys(type, fn), ...rest); };
+  Node.prototype.removeEventListener = function (type, fn, ...rest) { return removeEventListener.call(this, type, forKeys(type, fn), ...rest); };
+
   const electron = { ipcRenderer, contextBridge, webFrame };
   // preload.js is CommonJS, runs right after this script and requires electron once, at its top. That one
   // call removes require, so no later script can get the raw ipcRenderer.

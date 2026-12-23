@@ -7,3 +7,5 @@ node_modules/api-workbench/start.bat
 node_modules/api-workbench/TODO.md
 README.md
 MARKETPLACE.md
+node_modules/node-pty/**
+node_modules/node-addon-api/**

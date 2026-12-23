@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Runs the current API Workbench, with what the desktop app gained since October:
+  - **Database:** saved read-only Postgres queries, snapshots before and after a job, and preflight checks.
+  - **GitLab, Rally and AWS Batch,** read-only: merge requests, pipelines and issues; stories and defects; jobs and their logs.
+  - **Tasks:** recorded runs, errors grouped by cause, and a record's timeline.
+  - **Git page** (graph, staging by line, branches, stashes, worktrees), comparing branches, and a Performance page.
+  - **Swagger viewer,** project commands, a to-do list, and fake services.
+- With the desktop app open too, what either saves is merged instead of the last one to save winning. The desktop app has to be up to date.
+- gRPC methods can be loaded from the server (reflection), without a `.proto` file.
+- The app's terminal opens in VS Code's Terminal panel.
+- Keys that VS Code uses itself, such as Ctrl+N and Ctrl+Shift+F, no longer also run the app's command.
 - API Workbench's tabs use VS Code's color theme and fonts, high contrast included, and change with them. For the
   app's own dark or light look, set `apiWorkbench.theme` to `app`.
 - Fixed: **Tools** in the side panel was blank.

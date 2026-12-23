@@ -9,9 +9,33 @@
 //   - messages carry invoke / send calls to host/ipc.js and webContents.send events back.
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const { MEETING_CHANNELS } = require('./desktoponly');
 
 const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
+
+// The folder npm put a package of API Workbench's in: its own node_modules, or the one it is in itself.
+function packagesDir(name) {
+  const own = path.join(UPSTREAM, 'node_modules');
+  return fs.existsSync(path.join(own, name)) ? own : path.dirname(UPSTREAM);
+}
+const PACKAGE_DIRS = [path.join(UPSTREAM, 'node_modules'), path.dirname(UPSTREAM)];
+
+// The page names packages as node_modules/… beside it (the import map of the file editor and terminal, a stylesheet),
+// where npm doesn't put them when API Workbench is a package itself: their real addresses instead. The policy allows
+// the import map by its hash, so that is taken again.
+function withPackages(html, uri) {
+  const address = (rel) => { const name = /^(?:@[^/]+\/)?[^/]+/.exec(rel)[0]; return uri(path.join(packagesDir(name), rel.replace(/\/$/, ''))) + (rel.endsWith('/') ? '/' : ''); };
+  const sha = (text) => `'sha256-${crypto.createHash('sha256').update(text).digest('base64')}'`;
+  let out = html.replace(/(<link\b[^>]*\shref=")(?:\.\/)?node_modules\/([^"]+)"/g, (_m, start, rel) => `${start}${address(rel)}"`);
+  const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(out)?.[1];
+  if (map) {
+    const ours = map.replace(/"(?:\.\/)?node_modules\/([^"]+)"/g, (_m, rel) => `"${address(rel)}"`);
+    out = out.replace(sha(map.replace(/\r\n?/g, '\n')), () => sha(ours.replace(/\r\n?/g, '\n'))).replace(map, () => ours);
+  }
+  return out;
+}
 
 // Buffers / typed arrays don't survive the webview's JSON messages: sent as base64, revived by the bridge
 // as the Uint8Array Electron's IPC would deliver.
@@ -35,6 +59,7 @@ function preloadChannels() {
   const preload = fs.readFileSync(path.join(UPSTREAM, 'preload.js'), 'utf8');
   const of = (re) => new Set([...preload.matchAll(re)].map((m) => m[1]));
   const channels = { invoke: of(/(?:\binv|ipcRenderer\.invoke)\(\s*'([\w-]+)'/g), send: of(/ipcRenderer\.send\(\s*'([\w-]+)'/g) };
+  for (const c of MEETING_CHANNELS) channels.invoke.add(c);
   if (!channels.invoke.size) throw new Error('Couldn\'t read the channels from API Workbench\'s preload.js');
   return channels;
 }
@@ -47,7 +72,7 @@ const refused = (channel) => new Error(`Refused '${channel}': not a channel API 
 function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false } = {}) {
   const uri = (p) => attr(webview.asWebviewUri(vscode.Uri.file(p)).toString());
   const ours = (name) => uri(path.join(path.dirname(bridgeFile), name));
-  const html = fs.readFileSync(path.join(UPSTREAM, file), 'utf8');
+  const html = withPackages(fs.readFileSync(path.join(UPSTREAM, file), 'utf8'), uri);
   const own = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"[^>]*>/i.exec(html)?.[1] || "default-src 'self'";
   const csp = own.replace(/'self'/g, webview.cspSource);
   // The main page shows Tools in an iframe, but VS Code serves a webview's files to its own page only, so
@@ -102,9 +127,6 @@ function createPanels({ vscode, ipc, extensionPath }) {
       open.add(this);
     }
 
-    // The page again, as it was opened (it reads its data afresh).
-    reload() { return this.file && !this.destroyed ? this.loadFile(this.file, { query: this.query }) : Promise.resolve(); }
-
     loadFile(file, { query } = {}) {
       this.file = path.relative(UPSTREAM, path.resolve(UPSTREAM, file));
       this.query = query;
@@ -112,7 +134,7 @@ function createPanels({ vscode, ipc, extensionPath }) {
       if (!this.panel) {
         this.panel = vscode.window.createWebviewPanel('apiWorkbench', this.options.title || 'API Workbench',
           { viewColumn: this.file === 'index.html' ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside, preserveFocus: false },
-          { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.file(UPSTREAM), vscode.Uri.file(path.dirname(bridgeFile))] });
+          { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [UPSTREAM, ...PACKAGE_DIRS].map((d) => vscode.Uri.file(d)).concat(vscode.Uri.file(path.dirname(bridgeFile))) });
         this.panel.iconPath = vscode.Uri.file(path.join(UPSTREAM, 'assets', 'icon.png'));
         this.panel.webview.onDidReceiveMessage((m) => this.receive(m));
         this.panel.onDidDispose(() => { this.destroyed = true; open.delete(this); this.emit('closed'); });

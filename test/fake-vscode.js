@@ -48,6 +48,18 @@ function createFakeVscode() {
     return panel;
   }
 
+  // Terminals: what was typed (sent) and shown; close() plays the user closing it, events.start / end shell integration.
+  const terminals = [], closeFns = [], startFns = [], endFns = [];
+  const on = (list) => (fn) => { list.push(fn); return { dispose() { list.splice(list.indexOf(fn), 1); } }; };
+  const fire = (list, e) => { for (const fn of [...list]) fn(e); };
+  function createTerminal(options) {
+    const t = { name: options.name, options, sent: '', shown: 0, disposed: false, exitStatus: undefined, sendText: (text, enter = true) => { t.sent += text + (enter ? '\n' : ''); }, show() { t.shown++; }, dispose() { t.close(); },
+      close(code) { if (t.disposed) return; t.disposed = true; t.exitStatus = { code }; fire(closeFns, t); },
+      starts: (command) => fire(startFns, { terminal: t, execution: { commandLine: { value: command } } }), ends: () => fire(endFns, { terminal: t }) };
+    terminals.push(t);
+    return t;
+  }
+
   let invokeId = 0;
   const vscode = {
     Uri,
@@ -56,7 +68,7 @@ function createFakeVscode() {
     ProgressLocation: { Notification: 15 },
     ThemeColor: class ThemeColor { constructor(id) { this.id = id; } },
     window: {
-      createWebviewPanel,
+      createWebviewPanel, createTerminal, onDidCloseTerminal: on(closeFns), onDidStartTerminalShellExecution: on(startFns), onDidEndTerminalShellExecution: on(endFns),
       showOpenDialog: async (opts) => { calls.lastOpen = opts; return answers.open ? [Uri.file(answers.open)] : undefined; },
       showSaveDialog: async (opts) => { calls.lastSave = opts; return answers.save ? Uri.file(answers.save) : undefined; },
       showErrorMessage: async (m) => { calls.errors.push(m); return answers.error; },
@@ -99,13 +111,14 @@ function createFakeVscode() {
     },
     workspace: {
       workspaceFolders: undefined,
+      fs: { delete: async (uri, opts) => { calls.deleted = [...(calls.deleted || []), { path: uri.fsPath, ...opts }]; } },
       openTextDocument: async (init) => ({ ...init, uri: Uri.parse('untitled:Untitled-1') }),
       getConfiguration: (section) => ({ get: (k, d) => (section === 'apiWorkbench' && k in config ? config[k] : d) }),
     },
   };
   // Invokes a channel from a page the way its bridge does. → the host's result message
   const invoke = async (panel, channel, ...args) => { const id = ++invokeId; panel.send({ type: 'invoke', id, channel, args }); return panel.result(id); };
-  return { vscode, panels, calls, answers, config, failingCommands, invoke };
+  return { vscode, panels, terminals, calls, answers, config, failingCommands, invoke };
 }
 
 function memorySecrets() {

@@ -45,7 +45,7 @@ test('the main page opens as a webview panel with the app\'s page, its own CSP, 
   assert.match(html, /<script src="[^"]*\/webview\/bridge\.js" data-query=""><\/script>\s*<script src="preload\.js"><\/script>/);
   assert.match(html, /<script type="module" src="renderer\/app\/main\.js"><\/script>/, 'the app\'s own module script is untouched');
   const csp = /Content-Security-Policy" content="([^"]*)"/.exec(html)[1];
-  assert.equal(csp, "default-src https://file+.vscode-resource.vscode-cdn.net; script-src https://file+.vscode-resource.vscode-cdn.net 'unsafe-eval'; worker-src blob:; style-src https://file+.vscode-resource.vscode-cdn.net 'unsafe-inline'; img-src https://file+.vscode-resource.vscode-cdn.net data:");
+  assert.equal(csp.replace(/'sha256-[^']+'/, "'sha256-…'"), "default-src https://file+.vscode-resource.vscode-cdn.net; script-src https://file+.vscode-resource.vscode-cdn.net 'unsafe-eval' 'sha256-…'; worker-src blob:; style-src https://file+.vscode-resource.vscode-cdn.net 'unsafe-inline'; img-src https://file+.vscode-resource.vscode-cdn.net data:; media-src https://file+.vscode-resource.vscode-cdn.net blob:");
   assert.equal((html.match(/Content-Security-Policy/g) || []).length, 1, 'the page\'s own policy is replaced, not doubled');
   assert.equal(backend.windows.main.webContents.isDestroyed(), false);
 });
@@ -97,15 +97,53 @@ test('dialogs and links go through VS Code', async () => {
   assert.deepEqual(fake.calls.lastSave.filters, { JSON: ['json'], 'All files': ['*'] });
 });
 
-test('events: a terminal command streams its output to the page that ran it', async () => {
+test('events: a task streams its log to the page that started it', async () => {
   main.posted.length = 0;
-  const r = await fake.invoke(main, 'term-run', { id: 't1', shell: 'sh', command: 'echo hello-from-host', cwd: dataDir });
+  const r = await fake.invoke(main, 'task-start', { id: 'k1', name: 'Echo', shell: 'sh', command: 'echo hello-from-host', cwd: dataDir, env: [] });
   assert.equal(r.value.ok, true, JSON.stringify(r));
+  const seen = () => JSON.stringify(main.posted.filter((m) => m.type === 'event'));
   const until = Date.now() + 5000;
-  while (!main.posted.some((m) => m.channel === 'term-exit') && Date.now() < until) await new Promise((res) => setTimeout(res, 20));
-  const out = main.posted.filter((m) => m.channel === 'term-data').map((m) => m.args[0].data).join('');
-  assert.match(out, /hello-from-host/);
-  assert.equal(main.posted.find((m) => m.channel === 'term-exit').args[0].code, 0);
+  while (!/hello-from-host/.test(seen()) && Date.now() < until) await new Promise((res) => setTimeout(res, 20));
+  assert.match(seen(), /hello-from-host/);
+});
+
+test('the packages of the file editor and terminal load from where npm put them, allowed by the policy', () => {
+  const html = main.webview.html;
+  const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1];
+  const files = Object.entries(JSON.parse(map).imports).map(([, url]) => url.replace('https://file+.vscode-resource.vscode-cdn.net', ''));
+  assert.ok(files.length > 30);
+  for (const f of files) assert.ok(fs.existsSync(f), f);
+  const hash = require('crypto').createHash('sha256').update(map).digest('base64');
+  assert.ok(html.includes(`'sha256-${hash}'`), 'the policy has the changed import map\'s hash');
+  const css = /href="https:\/\/file\+\.vscode-resource\.vscode-cdn\.net([^"]*xterm\.css)"/.exec(html)[1];
+  assert.ok(fs.existsSync(css), css);
+  assert.ok(main.options.localResourceRoots.some((r) => css.startsWith(r.fsPath + path.sep) && files.every((f) => f.startsWith(r.fsPath + path.sep))), 'VS Code may serve them');
+});
+
+test('the newer pages\' modules answer: Git page, project commands, Database, GitLab, Rally, AWS', async () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-repo-'));
+  try {
+    const git = (...a) => require('child_process').execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd: repo });
+    git('init', '-q', '-b', 'main'); fs.writeFileSync(path.join(repo, 'a.txt'), 'a\n'); git('add', '.'); git('commit', '-qm', 'one');
+    fs.writeFileSync(path.join(repo, 'new.txt'), 'b\n');
+    const call = async (channel, ...a) => (await fake.invoke(main, channel, ...a)).value;
+    const o = await call('git-repo', { op: 'overview', folder: repo });
+    assert.deepEqual([o.ok, o.branch, o.files.map((f) => f.path)], [true, 'main', ['new.txt']]);
+    assert.equal((await call('project-commands', { folders: [repo] })).ok, true);
+    assert.equal((await call('project-file', { op: 'trash', path: path.join(repo, 'new.txt') })).ok, true);
+    assert.deepEqual(fake.calls.deleted.at(-1), { path: path.join(repo, 'new.txt'), recursive: true, useTrash: true });
+    assert.match((await call('db-test', {})).error, /needs a host/);
+    for (const c of ['gitlab', 'rally', 'aws']) assert.match((await call(c, { op: 'nope' })).error, /Unknown operation/);
+    assert.equal((await call('cleanup-clear', { kinds: ['pages'] })).ok, true);
+  } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('what is about the desktop app\'s own window is answered: menu bar, full screen, meetings', async () => {
+  assert.equal((await fake.invoke(main, 'menu-set', [])).ok, true);
+  assert.equal((await fake.invoke(main, 'window-do', 'fullscreen')).value, false);
+  assert.equal((await fake.invoke(main, 'app-root')).value, UPSTREAM);
+  // preload.js puts these names together, so they aren't in the channels read from it.
+  for (const op of ['finish', 'arm', 'list']) assert.match((await fake.invoke(main, `meeting-${op}`, {})).value.error, /only.*in the desktop app/);
 });
 
 test('Tools and log windows open beside, with their own (stricter) policy and the page query', async () => {

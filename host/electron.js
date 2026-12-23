@@ -3,7 +3,8 @@
 // run unchanged in the VS Code extension host. It covers what they use:
 //   app          user-data path (the extension's global storage), lifecycle events (before-quit on deactivate)
 //   dialog       open / save / error dialogs → vscode.window
-//   shell        web links → a VS Code tab (host/browser.js), files → vscode.env.openExternal, reveal in Finder / Explorer
+//   shell        web links → a VS Code tab (host/browser.js), files → vscode.env.openExternal, reveal in Finder / Explorer,
+//                the trash → vscode.workspace.fs
 //   safeStorage  the desktop app's own format and key when sharing its data (host/desktop.js); else AES-256-GCM
 //                with a key kept in VS Code's SecretStorage (the OS keychain)
 //   BrowserWindow  app pages (they have the preload) open as webview panels (host/panels.js); the login
@@ -45,7 +46,7 @@ const app = {
   isReady: () => true,
   on: (event, fn) => { lifecycle.on(event, fn); return app; },
   once: (event, fn) => { lifecycle.once(event, fn); return app; },
-  quit() {},
+  quit() { quitAgain(); },
   setAppUserModelId() {},
 };
 
@@ -95,6 +96,7 @@ const shell = {
   async openPath(p) {
     try { return (await vscode.env.openExternal(vscode.Uri.file(p))) ? '' : `Couldn't open ${p}`; } catch (err) { return err.message; }
   },
+  async trashItem(p) { await vscode.workspace.fs.delete(vscode.Uri.file(p), { recursive: true, useTrash: true }); },
   showItemInFolder(p) { vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(p)); },
 };
 
@@ -179,7 +181,10 @@ function offerNewKey(secrets) {
   }).catch((err) => vscode.window.showErrorMessage(`API Workbench couldn't save a new key: ${err.message}`));
 }
 
-const electron = { app, dialog, shell, safeStorage, BrowserWindow, ipcMain: null, session: { defaultSession: null } };
+// Its caches are VS Code's, which has no way to clear them for one extension.
+const defaultSession = { clearCache: async () => {}, clearCodeCaches: async () => {} };
+
+const electron = { app, dialog, shell, safeStorage, BrowserWindow, ipcMain: null, session: { defaultSession } };
 
 // Answers require('electron') from API Workbench's own files; nothing else is affected.
 let hooked = false;
@@ -216,7 +221,15 @@ async function install(vscodeApi, { userDataDir, secrets, state, panels: windowP
   return electron;
 }
 
-// deactivate: what Electron's before-quit / will-quit listeners do (stop tasks, remove mcp.json …).
-function quit() { lifecycle.emit('before-quit', { preventDefault() {} }); lifecycle.emit('will-quit', { preventDefault() {} }); }
+// deactivate: what Electron's before-quit / will-quit listeners do (stop tasks, remove mcp.json …). One that isn't
+// done yet (main/storage.js, saving) prevents will-quit and calls app.quit() when it is. → a promise of that
+let quitAgain = () => {};
+function quit() {
+  lifecycle.emit('before-quit', { preventDefault() {} });
+  let waiting = false;
+  const done = new Promise((resolve) => { quitAgain = resolve; });
+  lifecycle.emit('will-quit', { preventDefault() { waiting = true; } });
+  return waiting ? done : Promise.resolve();
+}
 
 module.exports = { install, quit, electron };
