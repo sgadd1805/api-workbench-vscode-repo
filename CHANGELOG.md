@@ -7,6 +7,9 @@
 - An `api-client.json` at the root of the folder open in VS Code is offered for import when API Workbench opens, if no
   project uses that folder yet.
 - The app's notices show at the bottom left of its tab, where VS Code's own notifications don't cover them.
+- Each request in the list shows its full path, and a line under the URL shows the whole address with variables filled in. Copy
+  either from the **Copy** button or the request's right-click menu; secret variables stay as `{{name}}`.
+- **Git page:** a file's changes open without the delay.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
