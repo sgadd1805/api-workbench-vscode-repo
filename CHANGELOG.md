@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Runs the current API Workbench, with what the desktop app gained since October:
   - **Database:** saved read-only Postgres queries, snapshots before and after a job, and preflight checks.
