@@ -152,7 +152,9 @@ have to be added to `MODULES` in `host/backend.js`; a test fails if a channel th
   - Quitting VS Code leaves the desktop app's `mcp.json` (its MCP server's address and token) in place.
   - With `apiWorkbench.dataFolder` set to `extension`, data stays in the extension's own storage. Move it with the
     app's backup: export in one, restore in the other. Secrets in a backup are re-sealed with the extension's key.
-- **Open tabs aren't restored** after VS Code restarts: run **API Workbench: Open** again.
+- **The app's editor tab isn't restored** after VS Code restarts: run **API Workbench: Open** again. The requests and pages open in it
+  come back, and those closed earlier are in its tab history (the clock at the end of its tabs, or Ctrl+Alt+H / ⌃⌥H).
+- **Updates** come through VS Code, so the app's Settings has no Updates section here.
 - **Keyboard:** ⌘W / Ctrl+W closes the VS Code tab, not the app's request tab. Keys for new and open file, searching in files, the
   terminal and the sidebar's views are VS Code's.
 - **MCP:** if the desktop app's MCP server is also running on the same port, pick another port in one of them.

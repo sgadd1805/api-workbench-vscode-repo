@@ -14,6 +14,8 @@
 - GraphQL subscriptions run as live connections, and cookies are kept separately for each site.
 - gRPC methods can be loaded from the server (reflection), without a `.proto` file.
 - The app's terminal opens in VS Code's Terminal panel.
+- **Tab history:** the clock at the end of the app's tabs, or Ctrl+Alt+H (⌃⌥H), lists the tabs you had in front, open or
+  closed, and is still there after VS Code restarts.
 - Keys that VS Code uses itself, such as Ctrl+N and Ctrl+Shift+F, no longer also run the app's command.
 - API Workbench's tabs use VS Code's color theme and fonts, high contrast included, and change with them. For the
   app's own dark or light look, set `apiWorkbench.theme` to `app`.
