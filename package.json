@@ -57,6 +57,11 @@
         "category": "API Workbench"
       },
       {
+        "command": "apiWorkbench.openSettings",
+        "title": "Extension Settings",
+        "category": "API Workbench"
+      },
+      {
         "command": "apiWorkbench.recordAudio",
         "title": "Record Audio",
         "category": "API Workbench",
@@ -90,6 +95,12 @@
         { "command": "apiWorkbench.recordAudio", "when": "!apiWorkbench.recording" },
         { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" }
       ],
+      "view/title": [
+        { "command": "apiWorkbench.openTools", "when": "view == apiWorkbench.home", "group": "1_windows@1" },
+        { "command": "apiWorkbench.openNotes", "when": "view == apiWorkbench.home", "group": "1_windows@2" },
+        { "command": "apiWorkbench.showDataFolder", "when": "view == apiWorkbench.home", "group": "2_settings@1" },
+        { "command": "apiWorkbench.openSettings", "when": "view == apiWorkbench.home", "group": "2_settings@2" }
+      ],
       "explorer/context": [
         { "command": "apiWorkbench.decodeAudioMessage", "when": "resourceExtname == .wav", "group": "apiWorkbench" }
       ],
@@ -111,35 +122,12 @@
       "apiWorkbench": [
         {
           "id": "apiWorkbench.home",
+          "type": "webview",
           "name": "API Workbench",
           "icon": "media/activity.svg"
         }
       ]
     },
-    "viewsWelcome": [
-      {
-        "view": "apiWorkbench.home",
-        "contents": "Build, send and debug HTTP, GraphQL, gRPC, WebSocket and SSE requests.\n[$(globe) Open API Workbench](command:apiWorkbench.open)\n$(tools) [Tools](command:apiWorkbench.openTools)\n$(note) [Notes](command:apiWorkbench.openNotes)"
-      },
-      {
-        "view": "apiWorkbench.home",
-        "when": "!apiWorkbench.recording",
-        "contents": "AUDIO\n$(record) [Record Audio](command:apiWorkbench.recordAudio)"
-      },
-      {
-        "view": "apiWorkbench.home",
-        "when": "apiWorkbench.recording",
-        "contents": "AUDIO\n[$(debug-stop) Stop Recording](command:apiWorkbench.stopRecording)"
-      },
-      {
-        "view": "apiWorkbench.home",
-        "contents": "$(unmute) [Play Text as Sound…](command:apiWorkbench.playAudioMessage)\n$(save) [Save Text as Audio…](command:apiWorkbench.encodeAudioMessage)\n$(search) [Decode Audio Message…](command:apiWorkbench.decodeAudioMessage)"
-      },
-      {
-        "view": "apiWorkbench.home",
-        "contents": "DATA AND SETTINGS\n$(folder-opened) [Show Data Folder](command:apiWorkbench.showDataFolder)\n$(gear) [Settings](command:workbench.action.openSettings?%5B%22apiWorkbench%22%5D)"
-      }
-    ],
     "configuration": {
       "title": "API Workbench",
       "properties": {

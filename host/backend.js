@@ -16,13 +16,13 @@ const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth
   'otel', 'backup', 'timings', 'mcp', 'audio'];
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
-//            cipher (host/desktop.js's, when userDataDir is the desktop app's folder) }
-// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), invoke(channel, ...args), stop() }
-async function startBackend(vscode, { userDataDir, secrets, state = null, extensionPath, cipher = null }) {
+//            cipher (host/desktop.js's, when userDataDir is the desktop app's folder), onBar (host/panels.js) }
+// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openSection(id), invoke(channel, ...args), stop() }
+async function startBackend(vscode, { userDataDir, secrets, state = null, extensionPath, cipher = null, onBar }) {
   fs.mkdirSync(userDataDir, { recursive: true });
   const shared = !!cipher;
   const ipc = createIpc();
-  const panels = createPanels({ vscode, ipc, extensionPath });
+  const panels = createPanels({ vscode, ipc, extensionPath, onBar });
   await install(vscode, { userDataDir, secrets, state, panels, cipher });
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
   require('./login').register(ipc, vscode, { focus: () => openMain() }); // after main/login.js, main/oauth.js and main/claude.js: replaces their login-window channels
@@ -33,11 +33,16 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const { windows, alive } = winMod;
 
   const openMain = () => { if (alive(windows.main)) windows.main.focus(); else winMod.openMainWindow(); return windows.main; };
+  // A section of the app's left bar, by its icon's id (host/sections.js). Picking the open one again closes it, as in the app.
+  const openSection = (id) => {
+    const toggle = !!alive(windows.main) && windows.main.isVisible();
+    openMain().post({ type: 'section', id, toggle });
+  };
   // A channel called as the main page would call it (for commands such as Open Tools).
   const invoke = (channel, ...args) => ipc.invoke({ sender: windows.main?.webContents, senderFrame: { url: '' } }, channel, args);
   // → a promise: the last save is on disk
   const stop = () => { terminal.dispose(); return mcp ? mcp.around(quit) : quit(); };
-  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, invoke, stop };
+  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openSection, invoke, stop };
 }
 
 module.exports = { startBackend };

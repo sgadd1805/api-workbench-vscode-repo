@@ -22,7 +22,8 @@ let configListener = null;
 const { file, parse } = vscode.Uri;
 vscode.Uri = class Uri { static file(p) { return Object.assign(new Uri(), file(p)); } static parse(s) { return parse(s); } };
 vscode.commands.registerCommand = (id, fn) => { commands.set(id, fn); return { dispose() {} }; };
-vscode.window.registerTreeDataProvider = () => ({ dispose() {} });
+let provider = null;
+vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return { dispose() {} }; };
 vscode.workspace.onDidChangeConfiguration = (fn) => { configListener = fn; return { dispose() {} }; };
 
 const load = Module._load;
@@ -93,4 +94,45 @@ test('no desktop app: said once; its data there but not shareable: a warning', {
   await commands.get('apiWorkbench.showDataFolder')();
   assert.match(calls.warnings[0].message, /isn't sharing the desktop app's data: .*macOS and Windows only/);
   assert.deepEqual(calls.errors, []);
+});
+
+// The activity bar's view, shown: items() is what it was last told to draw, pick(id) a click on one.
+function showView() {
+  const posted = []; let receive;
+  provider.resolveWebviewView({ onDidDispose() {}, webview: { cspSource: 'https://webview', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (fn) => { receive = fn; } } });
+  receive({ type: 'ready' });
+  return { items: () => posted.at(-1).items, pick: (id) => receive({ type: 'pick', id }) };
+}
+const until = async (ok) => { for (let i = 0; i < 500 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); assert.ok(ok()); };
+
+test('the activity bar view: a pick opens the section in the app\'s tab, and the view follows the app\'s bar and remembers its icons', async () => {
+  config.dataFolder = 'extension';
+  const state = new Map(), extension = start(state), view = showView(), before = fake.panels.length;
+  assert.deepEqual([view.items().length, view.items()[0].id, view.items().at(-1).id], [17, 'requests', 'settings']);
+  view.pick('database');
+  await until(() => fake.panels.length > before);
+  const main = fake.panels.at(-1);
+  main.send({ type: 'ready' });
+  assert.deepEqual(main.posted.find((m) => m.type === 'section'), { type: 'section', id: 'database', toggle: false });
+  main.send({ type: 'bar', icons: [{ id: 'git', on: true, badge: '3', hint: 'Source control (3 changed files)' }, { id: 'requests', on: false }, { id: 'unknown' }] });
+  assert.deepEqual(view.items().map((x) => [x.id, x.on, x.badge]), [['git', true, '3'], ['requests', false, ''], ['settings', false, '']]);
+  view.pick('requests');
+  await until(() => main.posted.filter((m) => m.type === 'section').length === 2);
+  assert.equal(main.posted.findLast((m) => m.type === 'section').toggle, true, 'the tab is in front');
+  main.dispose();
+  assert.deepEqual(view.items().map((x) => [x.id, x.on, x.badge]), [['git', false, ''], ['requests', false, ''], ['settings', false, '']], 'nothing is open any more');
+  await extension.deactivate();
+  start(state);
+  assert.deepEqual(showView().items().map((x) => x.id), ['git', 'requests', 'settings']);
+  assert.deepEqual(calls.errors, []);
+});
+
+test('the view\'s Audio lists the audio commands, without the app', async () => {
+  start();
+  const before = fake.panels.length; let listed;
+  vscode.window.showQuickPick = async (items) => { listed = items.map((x) => x.command); return items[3]; };
+  showView().pick('audio');
+  await until(() => calls.commands.some((c) => c[0] === 'apiWorkbench.decodeAudioMessage'));
+  assert.deepEqual(listed, ['recordAudio', 'playAudioMessage', 'encodeAudioMessage', 'decodeAudioMessage'].map((c) => `apiWorkbench.${c}`));
+  assert.equal(fake.panels.length, before);
 });

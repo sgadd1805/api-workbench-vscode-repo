@@ -1,0 +1,75 @@
+'use strict';
+// The activity bar's API Workbench view: the desktop app's left bar, each icon with its name, opening that section in
+// the app's tab. Before the app is open it shows the bar as it was last time (or the default); while it's open it
+// follows the app's own: order, hidden icons, which is open, counts (webview/bridge.js reports them).
+const path = require('path');
+const crypto = require('crypto');
+const { UPSTREAM } = require('./panels');
+
+// The app's icons (ICONS in its renderer/app/views/activity.js, plus Settings below them): id, name, and the name of its
+// drawing in renderer/shared/icons.js. A test checks this against the app.
+const SECTIONS = [['requests', 'Requests', 'requests'], ['files', 'Files', 'files'], ['search', 'Search in files', 'search'],
+  ['git', 'Source control', 'git'], ['branches', 'Compare branches', 'branches'], ['gitlab', 'GitLab', 'gitlab'], ['rally', 'Rally', 'rally'],
+  ['database', 'Database', 'database'], ['run', 'Tasks and logs', 'run'], ['commands', 'Project commands', 'commands'], ['todos', 'To-do list', 'todos'],
+  ['swagger', 'Swagger viewer', 'book'], ['notes', 'Notes', 'edit'], ['audio', 'Audio', 'audio'], ['performance', 'Performance', 'pulse'],
+  ['tools', 'Tools', 'tools']].map(([id, title, icon]) => ({ id, title, icon }));
+const SETTINGS = { id: 'settings', title: 'Settings', icon: 'gear' };
+const byId = new Map([...SECTIONS, SETTINGS].map((s) => [s.id, s]));
+const REMEMBERED = 'api-workbench.barIcons'; // the ids the bar had last time, in order
+
+const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+function viewHtml(vscode, webview, extensionPath) {
+  const uri = (...p) => attr(webview.asWebviewUri(vscode.Uri.file(path.join(...p))));
+  const nonce = crypto.randomBytes(16).toString('base64');
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${attr(webview.cspSource)}; script-src 'nonce-${nonce}' ${attr(webview.cspSource)}" />
+  <link rel="stylesheet" href="${uri(extensionPath, 'webview', 'sections.css')}" />
+</head>
+<body>
+  <nav id="sections" aria-label="API Workbench sections"></nav>
+  <script nonce="${nonce}" src="${uri(extensionPath, 'webview', 'sections.js')}" data-icons="${uri(UPSTREAM, 'renderer', 'shared', 'icons.js')}"></script>
+</body>
+</html>`;
+}
+
+// options: { vscode, extensionPath, state (vscode.Memento), onPick(id) }
+// → { resolveWebviewView (vscode.WebviewViewProvider), follow(icons | null), recording(on) }
+function createSectionsView({ vscode, extensionPath, state, onPick }) {
+  let view = null, isRecording = false;
+  let icons = (state.get(REMEMBERED) || SECTIONS.map((s) => s.id)).map((id) => ({ id }));
+
+  const items = () => [...icons.filter((x) => x.id !== SETTINGS.id && byId.has(x.id)), { id: SETTINGS.id }].map((x) => {
+    const { id, title, icon } = byId.get(x.id), dot = id === 'audio' && isRecording;
+    return { id, title, icon, on: !!x.on, badge: x.badge || '', dot, hint: dot ? `${title} (recording)` : x.hint || title };
+  });
+  const post = () => view?.webview.postMessage({ type: 'sections', items: items() });
+
+  return {
+    resolveWebviewView(v) {
+      view = v;
+      v.webview.options = { enableScripts: true, localResourceRoots: [path.join(extensionPath, 'webview'), path.join(UPSTREAM, 'renderer', 'shared')].map((d) => vscode.Uri.file(d)) };
+      v.webview.onDidReceiveMessage((m) => {
+        if (m?.type === 'ready') post();
+        else if (m?.type === 'pick' && byId.has(m.id)) onPick(m.id);
+      });
+      v.onDidDispose(() => { if (view === v) view = null; });
+      v.webview.html = viewHtml(vscode, v.webview, extensionPath);
+    },
+    // What the app's own bar shows now: [{ id, on, badge, hint }], or null once its tab is closed.
+    follow(now) {
+      if (now) {
+        icons = now;
+        const ids = now.map((x) => x.id);
+        if (JSON.stringify(ids) !== JSON.stringify(state.get(REMEMBERED))) state.update(REMEMBERED, ids);
+      } else icons = icons.map(({ id }) => ({ id }));
+      post();
+    },
+    recording(on) { isRecording = on; post(); },
+  };
+}
+
+module.exports = { createSectionsView, SECTIONS, SETTINGS };

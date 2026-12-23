@@ -15,8 +15,12 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | **API Workbench: Play Text as Sound…** | Plays the selected text (or text you type) on the speakers as tones, now: for a computer that is recording to decode. |
 | **API Workbench: Decode Audio Message…** | Reads a message sent as sound out of a WAV (also on a WAV's Explorer menu, and the **Decode Message** button after recording). |
 | **API Workbench: Save Text as Audio…** | Turns the selected text (or text you type) into a WAV of tones that **Decode Audio Message** or `audiomodem.py` can read. |
+| **API Workbench: Extension Settings** | Opens the settings below. |
 
-The **API Workbench** icon in the activity bar opens a view with the same actions.
+The **API Workbench** icon in the activity bar opens a view with the desktop app's sections: Requests, Files, Source control,
+Database and the rest, with the same icons. Picking one opens it in the app's tab. **Audio** lists the extension's audio commands,
+and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
+extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
 
 **Settings:**
 
@@ -91,6 +95,9 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
     main one (`webview/bridge.js`, `webview/embedded.js`).
 - **The bridge:** `webview/bridge.js` stands in for Electron's `ipcRenderer`. Then the app's own `preload.js`
   runs unchanged and builds `window.electronAPI`, so the UI calls the backend exactly as in the desktop app.
+- **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the app's left bar with its own icon drawings. The bridge
+  reports what the bar in the page shows, and clicks the icon that was picked. A new icon in the app has to be added to `SECTIONS`; a test
+  fails if one is missing.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead
   of Electron's `ipcMain` (`host/backend.js`). Requests, gRPC, WebSockets, git, tasks, logs, the mock server,
   the proxy, OpenTelemetry and MCP all run from there.
@@ -126,7 +133,8 @@ have to be added to `MODULES` in `host/backend.js`; a test fails if a channel th
   as `http://localhost/callback`. Other redirect URLs need the desktop app's sign-in window.
 - **The terminal is VS Code's.** A shell the app starts, and commands it runs from Project commands, open in VS Code's
   Terminal panel, with the active environment's variables. The app's own Terminal tab only says where the shell is.
-- **Files, file search and Audio** have no icons in the app's left bar: VS Code and the extension's own commands do these. A file
+- **Files, file search and Audio** have no icons in the left bar inside the app's tab: VS Code and the extension's own commands do these.
+  The activity bar view has all three; its Files and Search open the app's own, for the project's code folder. A file
   opened from one of the app's pages, such as the Git page, still opens in the app's editor.
 - **Meetings** can't be recorded, played or written down here, as VS Code gives extensions neither the microphone nor the computer's sound.
 - **Menus:** the app's menu bar isn't shown. Its commands are in the app's own palette (⌘K / Ctrl+K).

@@ -94,8 +94,9 @@ function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false }
   return out;
 }
 
-// options: { vscode, ipc (host/ipc.js), extensionPath } → { create(browserWindowOptions), all() }
-function createPanels({ vscode, ipc, extensionPath }) {
+// options: { vscode, ipc (host/ipc.js), extensionPath, onBar(icons | null): what the main page's left bar shows, null once it's closed }
+// → { create(browserWindowOptions), all() }
+function createPanels({ vscode, ipc, extensionPath, onBar = () => {} }) {
   const bridgeFile = path.join(extensionPath, 'webview', 'bridge.js');
   const channels = preloadChannels();
   const open = new Set();
@@ -137,7 +138,7 @@ function createPanels({ vscode, ipc, extensionPath }) {
           { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [UPSTREAM, ...PACKAGE_DIRS].map((d) => vscode.Uri.file(d)).concat(vscode.Uri.file(path.dirname(bridgeFile))) });
         this.panel.iconPath = vscode.Uri.file(path.join(UPSTREAM, 'assets', 'icon.png'));
         this.panel.webview.onDidReceiveMessage((m) => this.receive(m));
-        this.panel.onDidDispose(() => { this.destroyed = true; open.delete(this); this.emit('closed'); });
+        this.panel.onDidDispose(() => { this.destroyed = true; open.delete(this); this.emit('closed'); if (this.file === 'index.html') onBar(null); });
       }
       this.ready = false;
       this.loads++;
@@ -176,6 +177,8 @@ function createPanels({ vscode, ipc, extensionPath }) {
           .catch((err) => answer({ type: 'result', id: m.id, ok: false, error: err.message }));
       } else if (m?.type === 'send') {
         if (channels.send.has(m.channel)) ipc.send(event, m.channel, Array.isArray(m.args) ? m.args : []);
+      } else if (m?.type === 'bar') {
+        if (this.file === 'index.html' && Array.isArray(m.icons)) onBar(m.icons);
       } else if (m?.type === 'alert') {
         vscode.window.showWarningMessage(String(m.message ?? ''));
       } else if (m?.type === 'confirm') {
