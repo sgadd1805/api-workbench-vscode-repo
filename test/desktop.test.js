@@ -58,11 +58,12 @@ test('Windows format: v10, 12-byte nonce, AES-256-GCM with its tag last', () => 
   assert.throws(() => c.open(altered));
 });
 
-test('every sealed value in the folder is found: db.json, accounts.json and the proxy CA key', () => {
+test('every sealed value in the folder is found: db.json, accounts.json, connections.json and the proxy CA key', () => {
   const c = chromiumCipher(KEY, 'darwin');
   const dir = desktopFolder(c);
   fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ version: 2, accounts: [{ id: 'a', pass: { $secret: sealedB64(c, 'pw') } }] }));
-  assert.deepEqual(sealedValues(dir).map((v) => c.open(v)).sort(), ['-----BEGIN PRIVATE KEY-----', 'mcp-token-123456789012345', 'pw', 'tok-DESKTOP']);
+  fs.writeFileSync(path.join(dir, 'connections.json'), JSON.stringify({ version: 1, connections: [{ id: 'g', kind: 'gitlab', token: { $secret: sealedB64(c, 'glpat') } }] }));
+  assert.deepEqual(sealedValues(dir).map((v) => c.open(v)).sort(), ['-----BEGIN PRIVATE KEY-----', 'glpat', 'mcp-token-123456789012345', 'pw', 'tok-DESKTOP']);
 });
 
 const STAMP = 'mac:20261030003008Z/20261030003008Z';
@@ -173,47 +174,30 @@ test('shared: the desktop app\'s secrets open, and the extension\'s are sealed s
   assert.equal(chromiumCipher(KEY, 'darwin').open(sealed), 'tok-FROM-VSCODE');
 });
 
-test('shared: a change the desktop app saves reloads the main page; the extension\'s own saves don\'t', async () => {
-  let reloads = 0;
-  const win = backend.panels.all().find((w) => w.file === 'index.html');
-  const reload = win.reload.bind(win);
-  win.reload = () => { reloads++; return reload(); };
-
-  const got = await fake.invoke(main, 'storage-get');
-  got.value.db.projects[0].name = 'Pets (VS Code)';
-  await fake.invoke(main, 'storage-set', got.value);
-  await new Promise((r) => setTimeout(r, 700));
-  assert.equal(reloads, 0, 'its own save');
-
-  const db = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
-  db.db.projects[0].name = 'Pets (desktop)';
-  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify(db)); // as the desktop app saves
-  assert.ok(await until(() => reloads === 1), 'reloaded');
-  assert.match(fake.calls.status.at(-1), /reloaded with changes from the desktop app/);
+test('shared: what the desktop app saves is told to the page, and merged with what the page saves', async () => {
+  const file = path.join(dir, 'db.json');
+  const page = (await fake.invoke(main, 'storage-get')).value.db;
+  main.posted.length = 0;
+  const theirs = JSON.parse(fs.readFileSync(file, 'utf8'));
+  theirs.db.projects[0].name = 'Pets (desktop)';
+  fs.writeFileSync(file, JSON.stringify(theirs)); // as the desktop app saves
+  assert.ok(await until(() => main.posted.some((m) => m.channel === 'storage-changed')), 'the page is told');
+  page.projects[0].auth.token = 'tok-AGAIN';
+  const r = (await fake.invoke(main, 'storage-set', { db: page, rev: 0 })).value;
+  assert.deepEqual([r.db.projects[0].name, r.db.projects[0].auth.token], ['Pets (desktop)', 'tok-AGAIN'], 'the page gets both changes');
+  const { db } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(db.projects[0].name, 'Pets (desktop)');
+  assert.equal(cipher.open(Buffer.from(db.projects[0].auth.token.$secret, 'base64')), 'tok-AGAIN');
 });
 
-test('shared: a desktop save that lands while the extension reads or saves still reloads the page', async () => {
-  let reloads = 0;
-  const win = backend.panels.all().find((w) => w.file === 'index.html');
-  const reload = win.reload.bind(win);
-  win.reload = () => { reloads++; return reload(); };
-  const db = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
-  db.db.projects[0].name = 'Pets (desktop, again)';
-  main.send({ type: 'ready' }); // the page the last test reloaded is listening again
-  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify(db)); // as the desktop app saves …
-  await fake.invoke(main, 'storage-get'); // … while the extension reads (this once took the file as its own)
-  assert.ok(await until(() => reloads === 1), 'reloaded');
-  main.send({ type: 'ready' }); // the reloaded page's bridge says it's listening
-});
-
-test('shared: the reloaded page really loads again, and nothing from the page it replaced gets through', async () => {
+test('a page loaded again really loads, and nothing from the page it replaced gets through', async () => {
   const win = backend.panels.all().find((w) => w.file === 'index.html');
   const loads = main.loads;
   let finish;
   backend.ipc.removeHandler('term-shells');
   backend.ipc.handle('term-shells', () => new Promise((r) => { finish = r; }));
   main.send({ type: 'invoke', id: 9001, channel: 'term-shells', args: [] }); // still running when the page reloads
-  await win.reload();
+  await win.loadFile('index.html');
   assert.equal(main.loads, loads + 1, 'VS Code was given different HTML');
 
   const before = fs.readFileSync(path.join(dir, 'db.json'), 'utf8');
@@ -231,9 +215,13 @@ test('shared: a failed MCP start (the desktop app has the port) leaves mcp.json 
   assert.match(r.value.error, /already in use/);
 });
 
-test('shared: quitting leaves the desktop app\'s mcp.json in place', () => {
+test('shared: quitting saves what is still being saved, and leaves the desktop app\'s mcp.json in place', async () => {
   const info = JSON.stringify({ url: 'http://127.0.0.1:3920/mcp', port: 3920, token: 'desktop-token' });
   fs.writeFileSync(path.join(dir, 'mcp.json'), info);
-  backend.stop();
+  const { db } = (await fake.invoke(main, 'storage-get')).value;
+  db.projects[0].name = 'The last change';
+  fake.invoke(main, 'storage-set', { db, rev: 0 });
+  await backend.stop();
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8')).db.projects[0].name, 'The last change');
   assert.equal(fs.readFileSync(path.join(dir, 'mcp.json'), 'utf8'), info);
 });

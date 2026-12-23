@@ -14,7 +14,8 @@ async function openLink(vscode, url, { external = false } = {}) {
       return 'tab';
     } catch { /* no Simple Browser: the default browser instead */ }
   }
-  return (await vscode.env.openExternal(uri)) ? 'browser' : null;
+  // A web address as the text it is: VS Code writes a Uri out with other escapes (+ becomes %2B), which breaks a sign-in's.
+  return (await vscode.env.openExternal(/^https?$/i.test(uri.scheme) ? String(url) : uri)) ? 'browser' : null;
 }
 
 module.exports = { openLink };

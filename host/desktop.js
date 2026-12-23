@@ -134,7 +134,7 @@ function runWithInput(cmd, args, input) {
   });
 }
 
-// Every value the desktop app sealed in dir: db.json and accounts.json's { $secret }, and the proxy CA's
+// Every value the desktop app sealed in dir: db.json, accounts.json and connections.json's { $secret }, and the proxy CA's
 // "sealed:" key. → [Buffer]
 function sealedValues(dir) {
   const out = [];
@@ -145,7 +145,7 @@ function sealedValues(dir) {
       else Object.values(v).forEach(walk);
     }
   };
-  for (const name of ['db.json', 'accounts.json']) {
+  for (const name of ['db.json', 'accounts.json', 'connections.json']) {
     try { walk(JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'))); } catch { /* not there */ }
   }
   try {

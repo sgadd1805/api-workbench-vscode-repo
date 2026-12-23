@@ -118,6 +118,6 @@ function activate(context) {
 
 // Stops tasks, log sources, servers and the MCP server, as quitting the desktop app does, and finishes the
 // file of a recording under way.
-function deactivate() { backend?.stop(); return recorder?.stop(); }
+function deactivate() { return Promise.all([backend?.stop(), recorder?.stop()]); }
 
 module.exports = { activate, deactivate };

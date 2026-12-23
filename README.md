@@ -39,6 +39,7 @@ The **API Workbench** icon in the activity bar opens a view with the same action
 - **The network**: the requests you send, to the hosts you choose. Servers it can run (mock server, proxy,
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
+- **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there.
 - **Claude**: the app's optional "Ask Claude" and "Investigate" send the request and response to Anthropic through
   your own Claude CLI. They are off until you turn them on in Settings.
 
@@ -102,8 +103,15 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
   | `shell` | web links in a VS Code tab (`host/browser.js`), files with `vscode.env.openExternal`, Reveal in Finder / Explorer |
   | `safeStorage` | when sharing the desktop app's data, its own format and key (`host/desktop.js`); otherwise AES-256-GCM, with the key in VS Code's SecretStorage (the OS keychain) |
   | `BrowserWindow` for app pages | a webview panel |
+  | the trash | `vscode.workspace.fs`, to the system's trash |
 
-To update to a newer version of the app, change the commit in `package.json` and run `npm install`.
+- **Stand-ins:** `host/terminal.js` opens the app's shells as VS Code terminals, in place of node-pty (a native package,
+  left out of the `.vsix`). `host/desktoponly.js` answers for the desktop app's menu bar and meeting recording.
+- **Packages:** the file editor's and terminal's libraries are where npm puts them, beside `api-workbench` rather than in it, so
+  `host/panels.js` rewrites their addresses in the page's import map, and the map's hash in the page's policy.
+
+To update to a newer version of the app, change the commit in `package.json` and run `npm install`. New `main/*.js` modules
+have to be added to `MODULES` in `host/backend.js`; a test fails if a channel the pages use has no handler.
 
 ## Differences from the desktop app
 
@@ -114,6 +122,14 @@ To update to a newer version of the app, change the commit in `package.json` and
   refuse to run inside another page; the message after **Open** offers your own browser for those (or set
   `apiWorkbench.openLinksIn` to `browser`). **Use session**, the login window's network capture and **Investigate**
   say so when used; **Import → HAR…** with a HAR saved from your browser still works.
+- **Token sources with browser sign-in** (OAuth 2.0 with PKCE) open your own browser, and need a redirect URL on this computer, such
+  as `http://localhost/callback`. Other redirect URLs need the desktop app's sign-in window.
+- **The terminal is VS Code's.** A shell the app starts, and commands it runs from Project commands, open in VS Code's
+  Terminal panel, with the active environment's variables. The app's own Terminal tab only says where the shell is.
+- **Files, file search and Audio** have no icons in the app's left bar: VS Code and the extension's own commands do these. A file
+  opened from one of the app's pages, such as the Git page, still opens in the app's editor.
+- **Meetings** can't be recorded, played or written down here, as VS Code gives extensions neither the microphone nor the computer's sound.
+- **Menus:** the app's menu bar isn't shown. Its commands are in the app's own palette (⌘K / Ctrl+K).
 - **Messages and confirmations** that the desktop app shows as pop-ups appear as VS Code notifications and dialogs.
 - **Shared data.** By default the extension uses the desktop app's own data folder, so both show the same projects,
   history, accounts and settings (`host/desktop.js`). Secrets stay sealed the desktop app's way, with its key:
@@ -122,14 +138,15 @@ To update to a newer version of the app, change the commit in `package.json` and
   - Before sharing, the extension checks that the key opens every secret already saved. If it can't (no desktop app,
     no key yet, the Keychain said no, Linux), it uses its own data instead and says why. It never shares with a key
     that doesn't fit, as that would wipe the desktop app's secrets.
-  - When the desktop app saves, the extension's open main and Notes tabs reload to show it. The desktop app doesn't
-    reload when the extension saves, so with both open, the last one to save wins: edit in one at a time, or
-    restart the desktop app after editing in VS Code.
+  - Both can be open: each shows what the other saves, and changes made in both are merged. If both change the same
+    field at the same moment, each says which item it was and keeps its own version. This needs a desktop app from
+    December 23, 2026 or later; an older one overwrites what the extension saved while it was open.
   - Quitting VS Code leaves the desktop app's `mcp.json` (its MCP server's address and token) in place.
   - With `apiWorkbench.dataFolder` set to `extension`, data stays in the extension's own storage. Move it with the
     app's backup: export in one, restore in the other. Secrets in a backup are re-sealed with the extension's key.
 - **Open tabs aren't restored** after VS Code restarts: run **API Workbench: Open** again.
-- **Keyboard:** ⌘W / Ctrl+W closes the VS Code tab, not the app's request tab.
+- **Keyboard:** ⌘W / Ctrl+W closes the VS Code tab, not the app's request tab. Keys for new and open file, searching in files, the
+  terminal and the sidebar's views are VS Code's.
 - **MCP:** if the desktop app's MCP server is also running on the same port, pick another port in one of them.
   With shared data both read the same MCP setting, so run the MCP server from one of them only.
 

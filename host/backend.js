@@ -2,16 +2,18 @@
 // API Workbench's main process inside the extension host: the same main/*.js modules, in the same order as
 // the desktop app's main.js, registered on host/ipc.js instead of Electron's ipcMain, with host/electron.js
 // answering their require('electron'). Not loaded: main.js itself (app lifecycle) and main/security.js's
-// hardening, which is about Electron windows (webviews are VS Code's to sandbox).
+// hardening, which is about Electron windows (webviews are VS Code's to sandbox). main/terminal.js, main/menu.js and
+// main/meetings.js have stand-ins (host/terminal.js, host/desktoponly.js).
 const fs = require('fs');
 const { install, quit } = require('./electron');
 const { createIpc } = require('./ipc');
 const { createPanels } = require('./panels');
-const { watchSharedData, guardDesktopMcp } = require('./sync');
+const { guardDesktopMcp } = require('./sync');
 
-const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'accounts', 'claude', 'files', 'history', 'specs',
-  'git', 'terminal', 'logs', 'tasks', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'otel', 'backup',
-  'timings', 'mcp'];
+const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
+  'projectfiles', 'localhistory', 'cleanup', 'projectcommands', 'history', 'specs', 'git', 'gitrepo', 'logs', 'db', 'preflight', 'dbsnapshots',
+  'runs', 'timeline', 'tasks', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws',
+  'otel', 'backup', 'timings', 'mcp', 'audio'];
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
 //            cipher (host/desktop.js's, when userDataDir is the desktop app's folder) }
@@ -23,8 +25,9 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const panels = createPanels({ vscode, ipc, extensionPath });
   await install(vscode, { userDataDir, secrets, state, panels, cipher });
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
-  require('./login').register(ipc, vscode); // after main/login.js and main/claude.js: replaces their login-window channels
-  const sync = shared ? watchSharedData({ vscode, panels, dir: userDataDir }) : null;
+  require('./login').register(ipc, vscode, { focus: () => openMain() }); // after main/login.js, main/oauth.js and main/claude.js: replaces their login-window channels
+  const terminal = require('./terminal').register(ipc, vscode);
+  require('./desktoponly').register(ipc, { main: () => windows.main });
   const mcp = shared ? guardDesktopMcp(ipc, userDataDir) : null;
   const winMod = require('api-workbench/main/windows.js');
   const { windows, alive } = winMod;
@@ -32,8 +35,9 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const openMain = () => { if (alive(windows.main)) windows.main.focus(); else winMod.openMainWindow(); return windows.main; };
   // A channel called as the main page would call it (for commands such as Open Tools).
   const invoke = (channel, ...args) => ipc.invoke({ sender: windows.main?.webContents, senderFrame: { url: '' } }, channel, args);
-  const stop = () => { sync?.close(); if (mcp) mcp.around(quit); else quit(); };
-  return { ipc, windows, panels, dataDir: userDataDir, shared, sync, openMain, invoke, stop };
+  // → a promise: the last save is on disk
+  const stop = () => { terminal.dispose(); return mcp ? mcp.around(quit) : quit(); };
+  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, invoke, stop };
 }
 
 module.exports = { startBackend };

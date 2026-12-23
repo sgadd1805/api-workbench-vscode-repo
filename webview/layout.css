@@ -11,6 +11,10 @@ code { color: inherit; background: var(--hover-2); }
 .topbar-right { flex-wrap: wrap; margin-left: auto; gap: 6px; }
 .topbar .btn-ghost { white-space: nowrap; }
 
+/* What VS Code does itself: files, searching in them, and audio (the extension's own commands). Files that a page of the
+   app opens, such as a changed file on the Git page, still open in its editor. */
+#activity-bar [data-icon="files"], #activity-bar [data-icon="search"], #activity-bar [data-icon="audio"], .sidebar-item[data-action="open-audio"] { display: none; }
+
 /* Method, URL and Send on one line; the request's other buttons, smaller, on the next. */
 .url-bar { gap: 6px; }
 .url-bar::before { content: ''; order: 1; flex-basis: 100%; }

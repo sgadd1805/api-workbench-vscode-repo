@@ -1,0 +1,22 @@
+'use strict';
+// Channels of the desktop app that are about its own window: the menu bar (main/menu.js), and recording a meeting
+// (main/meetings.js), which needs the microphone and the computer's sound that VS Code gives no webview. The pages
+// call them, so they are answered here instead.
+const path = require('path');
+
+const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
+
+const NO_MEETINGS = 'Meetings can only be recorded, played and written down in the desktop app: VS Code doesn\'t give extensions the microphone or the computer\'s sound.';
+// preload.js puts these channels' names together from 'meeting-' and one of these.
+const MEETING = ['arm', 'start', 'disarm', 'write', 'finish', 'list', 'rename', 'remove', 'read', 'reveal', 'export', 'whispercheck',
+  'textbegin', 'textpart', 'textsound', 'textwrite', 'textend', 'textread'];
+const MEETING_CHANNELS = MEETING.map((op) => `meeting-${op}`);
+
+function register(ipc, { main }) {
+  ipc.handle('menu-set', () => true); // VS Code has its own menus; the app's commands are in its ⌘K palette
+  ipc.handle('window-do', (_e, what) => { if (what === 'close') main()?.close(); return false; }); // → is it full screen
+  ipc.handle('app-root', () => UPSTREAM);
+  for (const channel of MEETING_CHANNELS) ipc.handle(channel, () => ({ ok: false, error: NO_MEETINGS }));
+}
+
+module.exports = { register, MEETING_CHANNELS };
