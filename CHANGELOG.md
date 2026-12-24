@@ -10,6 +10,8 @@
 - Each request in the list shows its full path, and a line under the URL shows the whole address with variables filled in. Copy
   either from the **Copy** button or the request's right-click menu; secret variables stay as `{{name}}`.
 - **Git page:** a file's changes open without the delay.
+- **Project commands** has a new look: groups of cards, an **Add command** button and a search. Its new **Swagger** tab reads the API
+  documents of your running services, instead of Services, and lists their operations.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
