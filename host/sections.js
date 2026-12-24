@@ -11,11 +11,22 @@ const { UPSTREAM } = require('./panels');
 const SECTIONS = [['requests', 'Requests', 'requests'], ['files', 'Files', 'files'], ['search', 'Search in files', 'search'],
   ['git', 'Source control', 'git'], ['branches', 'Compare branches', 'branches'], ['gitlab', 'GitLab', 'gitlab'], ['rally', 'Rally', 'rally'],
   ['database', 'Database', 'database'], ['run', 'Tasks and logs', 'run'], ['commands', 'Project commands', 'commands'], ['todos', 'To-do list', 'todos'],
-  ['swagger', 'Swagger viewer', 'book'], ['notes', 'Notes', 'edit'], ['audio', 'Audio', 'audio'], ['performance', 'Performance', 'pulse'],
+  ['swagger', 'Swagger viewer', 'book'], ['aws', 'AWS Batch', 'cloud'], ['cloudwatch', 'CloudWatch logs', 'cloudlogs'],
+  ['notes', 'Notes', 'edit'], ['audio', 'Audio', 'audio'], ['performance', 'Performance', 'pulse'],
   ['tools', 'Tools', 'tools']].map(([id, title, icon]) => ({ id, title, icon }));
 const SETTINGS = { id: 'settings', title: 'Settings', icon: 'gear' };
 const byId = new Map([...SECTIONS, SETTINGS].map((s) => [s.id, s]));
 const REMEMBERED = 'api-workbench.barIcons'; // the ids the bar had last time, in order
+const KNOWN = 'api-workbench.barKnown'; // every id there was then: an icon that came with an update isn't a hidden one
+const LATER = ['aws', 'cloudwatch']; // came together with KNOWN, so state without it doesn't know them
+
+// The bar as it was last time, with the icons that came since after the one they follow by default.
+function remembered(state) {
+  const all = SECTIONS.map((s) => s.id), ids = state.get(REMEMBERED); if (!ids) return all;
+  const known = state.get(KNOWN) || all.filter((id) => !LATER.includes(id)), out = [...ids];
+  for (const [i, id] of all.entries()) if (!known.includes(id) && !out.includes(id)) { const after = all.slice(0, i).findLast((x) => out.includes(x)); out.splice(after ? out.indexOf(after) + 1 : 0, 0, id); }
+  return out;
+}
 
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -40,7 +51,7 @@ function viewHtml(vscode, webview, extensionPath) {
 // → { resolveWebviewView (vscode.WebviewViewProvider), follow(icons | null), recording(on) }
 function createSectionsView({ vscode, extensionPath, state, onPick }) {
   let view = null, isRecording = false;
-  let icons = (state.get(REMEMBERED) || SECTIONS.map((s) => s.id)).map((id) => ({ id }));
+  let icons = remembered(state).map((id) => ({ id }));
 
   const items = () => [...icons.filter((x) => x.id !== SETTINGS.id && byId.has(x.id)), { id: SETTINGS.id }].map((x) => {
     const { id, title, icon } = byId.get(x.id), dot = id === 'audio' && isRecording;
@@ -64,7 +75,8 @@ function createSectionsView({ vscode, extensionPath, state, onPick }) {
       if (now) {
         icons = now;
         const ids = now.map((x) => x.id);
-        if (JSON.stringify(ids) !== JSON.stringify(state.get(REMEMBERED))) state.update(REMEMBERED, ids);
+        const keep = (key, list) => { if (JSON.stringify(list) !== JSON.stringify(state.get(key))) state.update(key, list); };
+        keep(REMEMBERED, ids); keep(KNOWN, SECTIONS.map((s) => s.id));
       } else icons = icons.map(({ id }) => ({ id }));
       post();
     },
