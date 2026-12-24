@@ -12,6 +12,11 @@
 - **Git page:** a file's changes open without the delay.
 - **Project commands** has a new look: groups of cards, an **Add command** button and a search. Its new **Swagger** tab reads the API
   documents of your running services, instead of Services, and lists their operations.
+- **CloudWatch logs:** find log groups, keep the ones you use, search them by time, words and stream, and follow new lines. Read-only.
+- **AWS Batch and CloudWatch logs** have their own links in the side panel. Signing in lists the profiles in your local AWS files (or
+  another folder), and signs in again in your browser when single sign-on has expired.
+- **Performance page:** how full each drive is, and your busiest and longest-running processes, each with a command to copy that ends
+  it (`kill`, or `taskkill` on Windows).
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
