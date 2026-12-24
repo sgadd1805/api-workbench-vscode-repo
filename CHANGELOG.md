@@ -10,6 +10,8 @@
 - Each request in the list shows its full path, and a line under the URL shows the whole address with variables filled in. Copy
   either from the **Copy** button or the request's right-click menu; secret variables stay as `{{name}}`.
 - **Git page:** a file's changes open without the delay.
+- **Performance page:** how full each drive is, and your busiest and longest-running processes, each with a command to copy that ends
+  it (`kill`, or `taskkill` on Windows).
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
