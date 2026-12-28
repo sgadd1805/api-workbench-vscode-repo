@@ -23,6 +23,9 @@
 - **Tasks & logs** is among the links in Tools, and its link in the side panel opens the page as well as the list.
 - **Maven's settings.xml:** choose one in API Workbench's own **Settings → Maven**, and tasks and Project commands run `mvn` and `./mvnw` with
   it. A task can name another one.
+- **Claude chat:** "Why did this fail?" answers on the response, with notes on the server log lines, and "Ask Claude" does the same on
+  CloudWatch logs. It runs on Amazon Bedrock in your company's AWS account, over a private address only, and is off until you set it up.
+  Claude asks before it sends a request or searches a log. This replaces the old way, which sent data to Anthropic.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0

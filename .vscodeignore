@@ -22,3 +22,7 @@ node_modules/lazy-val/**
 node_modules/lodash.escaperegexp/**
 node_modules/lodash.isequal/**
 node_modules/tiny-typed-emitter/**
+node_modules/@anthropic-ai/*/src/**
+node_modules/@anthropic-ai/**/*.map
+node_modules/@anthropic-ai/**/*.d.ts
+node_modules/@anthropic-ai/**/*.d.mts

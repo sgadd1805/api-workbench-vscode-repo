@@ -23,6 +23,6 @@ test('icons that came with an update are in the view before the app is opened; h
     webview.say({ type: 'ready' }); return items.map((x) => x.id);
   };
   const saved = { 'api-workbench.barIcons': ['git', 'swagger', 'requests'] };
-  assert.deepEqual(shown(saved), ['git', 'swagger', 'aws', 'cloudwatch', 'requests', 'settings']);
+  assert.deepEqual(shown(saved), ['git', 'swagger', 'aws', 'cloudwatch', 'claude', 'requests', 'settings']);
   assert.deepEqual(shown({ ...saved, 'api-workbench.barKnown': SECTIONS.map((s) => s.id) }), ['git', 'swagger', 'requests', 'settings']);
 });
