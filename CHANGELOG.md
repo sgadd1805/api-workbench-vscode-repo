@@ -42,6 +42,8 @@
   It can only read. Claude gets the names of tables and columns, and never their rows.
 - **Describe a request:** say what a request should do, and Claude writes it from your API spec. It is checked against the spec and opens as a
   request, with a test for the expected status if you want one. Nothing is sent until you press Send.
+- **Suggest tests:** on a response, Claude suggests checks to run after each send, each with a reason and tried on that response first. Tick the ones
+  to keep, and they are added to the request's script.
 - **Claude Code sessions** saved on this computer are listed below the topics. Find one by title or folder, read it, and copy the command that
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
