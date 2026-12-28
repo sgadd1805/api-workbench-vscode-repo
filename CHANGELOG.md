@@ -44,6 +44,8 @@
   request, with a test for the expected status if you want one. Nothing is sent until you press Send.
 - **Suggest tests:** on a response, Claude suggests checks to run after each send, each with a reason and tried on that response first. Tick the ones
   to keep, and they are added to the request's script.
+- **Is this ticket done?** On a story or defect on the Rally page, Claude compares the acceptance criteria with your branch: what is done, what can
+  still go wrong and what is missing, with the lines to look at. Add the open points to your to-do list, or have it write a merge request description.
 - **Claude Code sessions** saved on this computer are listed below the topics. Find one by title or folder, read it, and copy the command that
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
