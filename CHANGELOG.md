@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.1
+## 0.3.0
 
 - **Shift Shift** opens search everywhere in API Workbench's tabs and its activity bar view: requests, API operations, actions, settings,
   pages, and now files by name. The command **API Workbench: Search Everywhere** does the same from anywhere.
@@ -57,7 +57,6 @@
 - A response over 200 MB, also once unpacked, is refused with a message.
 - An API document read from an address can be 20 MB at most, and YAML that repeats its parts millions of times is refused.
 - Typing a URL stays quick with thousands of requests in the list, and so do long Claude chats while an answer comes in.
-- The download is about 40% smaller.
 
 ## 0.2.0
 
