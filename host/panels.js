@@ -79,7 +79,7 @@ function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false }
   // tools.html can't load there by URL: the bridge gives the iframe this copy instead.
   const tools = file === 'index.html' ? `<meta name="aw-tools-page" content="${attr(pageHtml(vscode, webview, bridgeFile, 'tools.html', '', { embedded: true }))}" />\n  ` : '';
   const scripts = embedded ? `<script src="${ours('embedded.js')}"></script>`
-    : `${tools}<script src="${uri(bridgeFile)}" data-query="${attr(query || '')}"></script>
+    : `${tools}<script src="${uri(bridgeFile)}" data-query="${attr(query || '')}"${file === 'index.html' ? '' : ` data-double-shift="${uri(path.join(UPSTREAM, 'renderer', 'shared', 'doubleshift.js'))}"`}></script>
   <script src="preload.js"></script>`;
   const head = `<meta http-equiv="Content-Security-Policy" content="${attr(csp)}" />
   <base href="${uri(UPSTREAM).replace(/\/?$/, '/')}" />
@@ -94,9 +94,10 @@ function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false }
   return out;
 }
 
-// options: { vscode, ipc (host/ipc.js), extensionPath, onBar(icons | null): what the main page's left bar shows, null once it's closed }
+// options: { vscode, ipc (host/ipc.js), extensionPath, onBar(icons | null): what the main page's left bar shows, null once it's closed,
+//            onSearch(): Shift Shift in a page other than the main one }
 // → { create(browserWindowOptions), all() }
-function createPanels({ vscode, ipc, extensionPath, onBar = () => {} }) {
+function createPanels({ vscode, ipc, extensionPath, onBar = () => {}, onSearch = () => {} }) {
   const bridgeFile = path.join(extensionPath, 'webview', 'bridge.js');
   const channels = preloadChannels();
   const open = new Set();
@@ -179,6 +180,8 @@ function createPanels({ vscode, ipc, extensionPath, onBar = () => {} }) {
         if (channels.send.has(m.channel)) ipc.send(event, m.channel, Array.isArray(m.args) ? m.args : []);
       } else if (m?.type === 'bar') {
         if (this.file === 'index.html' && Array.isArray(m.icons)) onBar(m.icons);
+      } else if (m?.type === 'search') {
+        onSearch();
       } else if (m?.type === 'alert') {
         vscode.window.showWarningMessage(String(m.message ?? ''));
       } else if (m?.type === 'confirm') {

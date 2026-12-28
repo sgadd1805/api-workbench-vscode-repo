@@ -42,6 +42,12 @@
         "icon": "$(globe)"
       },
       {
+        "command": "apiWorkbench.searchEverywhere",
+        "title": "Search Everywhere",
+        "category": "API Workbench",
+        "icon": "$(search)"
+      },
+      {
         "command": "apiWorkbench.openTools",
         "title": "Open Tools",
         "category": "API Workbench"
@@ -180,7 +186,7 @@
     "package": "vsce package --readme-path MARKETPLACE.md"
   },
   "dependencies": {
-    "api-workbench": "github:sgadd1805/api_workbench#d97426eecedcd72ba5962442c320a819b97ef320"
+    "api-workbench": "github:sgadd1805/api_workbench#ba812201a905b5a7c58b03aea832acfd1d28638e"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"
