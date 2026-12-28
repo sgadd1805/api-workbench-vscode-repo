@@ -38,6 +38,9 @@
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
 - Fixed: a password on the first line below another key in YAML text was not taken out before the text went to Claude.
+- Passwords and tokens are also recognized in XML, code, commands, name and value pairs, nested settings and quoted text with
+  spaces, before text goes to Claude or into a saved run or history.
+- The extension's data folder can only be opened by your own account on a shared computer.
 - **Redirects to another site** no longer take API keys and tokens typed as headers along; a warning lists the headers left out.
 - A response over 200 MB, also once unpacked, is refused with a message.
 - An API document read from an address can be 20 MB at most, and YAML that repeats its parts millions of times is refused.

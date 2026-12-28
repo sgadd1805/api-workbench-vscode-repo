@@ -19,8 +19,10 @@ const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth
 //            cipher (host/desktop.js's, when userDataDir is the desktop app's folder), onBar (host/panels.js) }
 // → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openSection(id), openSearch(), invoke(channel, ...args), stop() }
 async function startBackend(vscode, { userDataDir, secrets, state = null, extensionPath, cipher = null, onBar }) {
-  fs.mkdirSync(userDataDir, { recursive: true });
+  fs.mkdirSync(userDataDir, { recursive: true, mode: 0o700 });
   const shared = !!cipher;
+  // VS Code makes this folder readable by the computer's other accounts; the desktop app's own folder isn't.
+  if (!shared) try { fs.chmodSync(userDataDir, 0o700); } catch { /* a file system without modes */ }
   const ipc = createIpc();
   const panels = createPanels({ vscode, ipc, extensionPath, onBar, onSearch: () => openSearch() });
   await install(vscode, { userDataDir, secrets, state, panels, cipher });

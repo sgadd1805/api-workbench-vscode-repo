@@ -39,6 +39,7 @@ function start(state = new Map(), secrets = memorySecrets()) {
     globalStorageUri: { fsPath: fs.mkdtempSync(path.join(tmp, 'own-')) },
     globalState: { get: (k) => state.get(k), update: async (k, v) => { state.set(k, v); } },
   };
+  fs.chmodSync(context.globalStorageUri.fsPath, 0o755); // as VS Code makes it
   extension.activate(context);
   return extension;
 }
@@ -77,6 +78,7 @@ test('Show Data Folder starts the backend in the extension\'s own folder, and a 
   assert.deepEqual(calls.errors, []);
   const reveal = calls.commands.find((c) => c[0] === 'revealFileInOS');
   assert.equal(reveal[1].fsPath, context.globalStorageUri.fsPath);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(context.globalStorageUri.fsPath).mode & 0o777, 0o700, 'only this account can open the data folder');
 
   configListener(changed);
   assert.match(calls.info[0], /^Reload the window/);
