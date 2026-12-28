@@ -10,6 +10,8 @@
 - Each request in the list shows its full path, and a line under the URL shows the whole address with variables filled in. Copy
   either from the **Copy** button or the request's right-click menu; secret variables stay as `{{name}}`.
 - **Git page:** a file's changes open without the delay.
+- **Project commands** has a new look: groups of cards, an **Add command** button and a search. Its new **Swagger** tab reads the API
+  documents of your running services, instead of Services, and lists their operations.
 - **CloudWatch logs:** find log groups, keep the ones you use, search them by time, words and stream, and follow new lines. Read-only.
 - **AWS Batch and CloudWatch logs** have their own links in the side panel. Signing in lists the profiles in your local AWS files (or
   another folder), and signs in again in your browser when single sign-on has expired.
