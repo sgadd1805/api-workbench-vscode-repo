@@ -44,8 +44,9 @@ extension's settings. Once the app is open, the view follows the app's left bar:
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
 - **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there.
-- **Claude**: the app's optional "Ask Claude" and "Investigate" send the request and response to Anthropic through
-  your own Claude CLI. They are off until you turn them on in Settings.
+- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude") runs on Amazon Bedrock in your company's own AWS
+  account, over a private address only (AWS PrivateLink, reached through your network or VPN). It never uses the public internet
+  for this, and is off until you set it up on its page.
 
 There is no telemetry: nothing is sent anywhere you haven't pointed it at.
 
