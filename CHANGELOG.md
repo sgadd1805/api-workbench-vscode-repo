@@ -24,6 +24,8 @@
 - **Claude chat:** "Why did this fail?" answers on the response, with notes on the server log lines, and "Ask Claude" does the same on
   CloudWatch logs. It runs on Amazon Bedrock in your company's AWS account, over a private address only, and is off until you set it up.
   Claude asks before it sends a request or searches a log. This replaces the old way, which sent data to Anthropic.
+- **Claude chat, projects and topics:** the Claude view lists your projects with topics under each. Every topic is its own conversation,
+  which you can rename, move or delete. A question on a response or a log becomes a topic of that project.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
