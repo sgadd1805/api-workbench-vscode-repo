@@ -103,6 +103,7 @@ function activate(context) {
     try { await run(...args); } catch (err) { vscode.window.showErrorMessage(err.message); }
   }));
   command('apiWorkbench.open', (b) => b.openMain());
+  command('apiWorkbench.searchEverywhere', (b) => b.openSearch());
   // Tools works on its own; Notes reads and edits its notes through the main page, so that opens first.
   command('apiWorkbench.openTools', (b) => b.invoke('open-tools-window'));
   command('apiWorkbench.openNotes', (b) => { b.openMain(); return b.invoke('open-notes-window'); });
@@ -123,6 +124,7 @@ function activate(context) {
   // The activity bar's API Workbench view: the app's left bar (host/sections.js).
   sections = createSectionsView({
     vscode, extensionPath: context.extensionPath, state: context.globalState,
+    onSearch: () => vscode.commands.executeCommand('apiWorkbench.searchEverywhere'),
     onPick: async (id) => {
       try { if (id === 'audio') await pickAudio(); else (await ensureBackend(context)).openSection(id); } catch (err) { if (id === 'audio' || backend) vscode.window.showErrorMessage(err.message); }
     },

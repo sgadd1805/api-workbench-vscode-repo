@@ -5,6 +5,7 @@
   const vscode = acquireVsCodeApi();
   const nav = document.getElementById('sections');
   const drawings = import(document.currentScript.dataset.icons);
+  import(document.currentScript.dataset.doubleShift).then((m) => m.wireDoubleShift(() => vscode.postMessage({ type: 'search' })));
 
   const add = (parent, tag, className, text = '') => {
     const el = document.createElement(tag);

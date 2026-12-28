@@ -42,14 +42,14 @@ function viewHtml(vscode, webview, extensionPath) {
 </head>
 <body>
   <nav id="sections" aria-label="API Workbench sections"></nav>
-  <script nonce="${nonce}" src="${uri(extensionPath, 'webview', 'sections.js')}" data-icons="${uri(UPSTREAM, 'renderer', 'shared', 'icons.js')}"></script>
+  <script nonce="${nonce}" src="${uri(extensionPath, 'webview', 'sections.js')}" data-icons="${uri(UPSTREAM, 'renderer', 'shared', 'icons.js')}" data-double-shift="${uri(UPSTREAM, 'renderer', 'shared', 'doubleshift.js')}"></script>
 </body>
 </html>`;
 }
 
-// options: { vscode, extensionPath, state (vscode.Memento), onPick(id) }
+// options: { vscode, extensionPath, state (vscode.Memento), onPick(id), onSearch() (Shift Shift in the view) }
 // → { resolveWebviewView (vscode.WebviewViewProvider), follow(icons | null), recording(on) }
-function createSectionsView({ vscode, extensionPath, state, onPick }) {
+function createSectionsView({ vscode, extensionPath, state, onPick, onSearch }) {
   let view = null, isRecording = false;
   let icons = remembered(state).map((id) => ({ id }));
 
@@ -66,6 +66,7 @@ function createSectionsView({ vscode, extensionPath, state, onPick }) {
       v.webview.onDidReceiveMessage((m) => {
         if (m?.type === 'ready') post();
         else if (m?.type === 'pick' && byId.has(m.id)) onPick(m.id);
+        else if (m?.type === 'search') onSearch();
       });
       v.onDidDispose(() => { if (view === v) view = null; });
       v.webview.html = viewHtml(vscode, v.webview, extensionPath);
