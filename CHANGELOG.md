@@ -40,6 +40,8 @@
   Apply it with a click, run the one test that failed, or undo it. Nothing changes before you press Apply.
 - **Ask the database:** on the **Database** page, write a question and Claude writes the query. You see it first and press Run, edit it or save it.
   It can only read. Claude gets the names of tables and columns, and never their rows.
+- **Describe a request:** say what a request should do, and Claude writes it from your API spec. It is checked against the spec and opens as a
+  request, with a test for the expected status if you want one. Nothing is sent until you press Send.
 - **Claude Code sessions** saved on this computer are listed below the topics. Find one by title or folder, read it, and copy the command that
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
