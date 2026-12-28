@@ -47,6 +47,7 @@ extension's settings. Once the app is open, the view follows the app's left bar:
 - **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude") runs on Amazon Bedrock in your company's own AWS
   account, over a private address only (AWS PrivateLink, reached through your network or VPN). It never uses the public internet
   for this, and is off until you set it up on its page.
+  That page also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
 
 There is no telemetry: nothing is sent anywhere you haven't pointed it at.
 

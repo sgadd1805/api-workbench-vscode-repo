@@ -24,6 +24,8 @@
 - **Claude chat:** "Why did this fail?" answers on the response, with notes on the server log lines, and "Ask Claude" does the same on
   CloudWatch logs. It runs on Amazon Bedrock in your company's AWS account, over a private address only, and is off until you set it up.
   Claude asks before it sends a request or searches a log. This replaces the old way, which sent data to Anthropic.
+- **All earlier Claude sessions** are in one list on the Claude page: the app's own chats and the Claude Code sessions saved on this
+  computer. Find one by title or folder, read it, and copy the command that resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
