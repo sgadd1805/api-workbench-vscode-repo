@@ -19,6 +19,8 @@
   another folder), and signs in again in your browser when single sign-on has expired.
 - **Liquibase,** on the Database page: which changes of a changelog have run in a database, which haven't, which are skipped and why,
   and what the database has that the files don't. Reads XML, YAML, JSON and SQL changelogs, for Postgres. It never runs a change.
+- **Database:** queries that call a database function which can't be checked for changes to data (it puts its SQL together as it
+  runs, or isn't written in SQL) are refused, on top of the read-only transaction every connection already uses.
 - **Performance page:** how full each drive is, and your busiest and longest-running processes, each with a command to copy that ends
   it (`kill`, or `taskkill` on Windows).
 - **Without a project:** Tasks & logs, Project commands, AWS Batch, CloudWatch logs, Database, Record timeline and Actuator work with
