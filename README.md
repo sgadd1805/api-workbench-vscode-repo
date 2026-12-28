@@ -52,6 +52,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   account, over a private address only (AWS PrivateLink, reached through your network or VPN). It never uses the public internet
   for this, and is off until you set it up on its page.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
+  Its setup can take the AWS profile, address and model from Claude Code's `settings.json`, only when you press the button for it.
 
 There is no telemetry: nothing is sent anywhere you haven't pointed it at.
 
