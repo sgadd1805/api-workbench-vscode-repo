@@ -21,6 +21,8 @@
   **No project** chosen in the project menu. Project commands then come from the folder open in VS Code, or one you choose. The
   project you had in front, or none, comes back when API Workbench opens again.
 - **Tasks & logs** is among the links in Tools, and its link in the side panel opens the page as well as the list.
+- **Maven's settings.xml:** choose one in API Workbench's own **Settings → Maven**, and tasks and Project commands run `mvn` and `./mvnw` with
+  it. A task can name another one.
 - **Claude chat:** "Why did this fail?" answers on the response, with notes on the server log lines, and "Ask Claude" does the same on
   CloudWatch logs. It runs on Amazon Bedrock in your company's AWS account, over a private address only, and is off until you set it up.
   Claude asks before it sends a request or searches a log. This replaces the old way, which sent data to Anthropic.
