@@ -17,6 +17,9 @@
   another folder), and signs in again in your browser when single sign-on has expired.
 - **Performance page:** how full each drive is, and your busiest and longest-running processes, each with a command to copy that ends
   it (`kill`, or `taskkill` on Windows).
+- **Without a project:** Tasks & logs, Project commands, AWS Batch, CloudWatch logs, Database, Record timeline and Actuator work with
+  **No project** chosen in the project menu. Project commands then come from the folder open in VS Code, or one you choose. The
+  project you had in front, or none, comes back when API Workbench opens again.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
