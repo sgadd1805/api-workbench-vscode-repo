@@ -10,6 +10,10 @@
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
+  // Shift Shift opens the main page's search from the other pages' tabs too. VS Code's own "shift shift" keybindings
+  // don't run while a webview has the focus.
+  const doubleShift = document.currentScript?.dataset.doubleShift;
+  if (doubleShift) import(doubleShift).then((m) => m.wireDoubleShift(() => vscode.postMessage({ type: 'search' })));
   const pending = new Map(); // invoke id → { resolve, reject }
   const listeners = new Map(); // channel → [listener]
   let nextId = 1;
@@ -68,6 +72,9 @@
       }
     } else if (m?.type === 'section') {
       wanted = m;
+      openWanted();
+    } else if (m?.type === 'search') {
+      wantsSearch = true;
       openWanted();
     } else if (m?.type === 'event') {
       const args = revive(m.args || []);
@@ -147,10 +154,13 @@
 
   // The app's left bar (index.html's #activity-bar, drawn anew on every change): what it shows goes to the activity bar's
   // view, and an icon picked there is clicked here. One picked while the app is starting waits for the bar.
-  let wanted = null, reported = '';
+  // The search (Shift Shift) opens the same way, and is left alone where it is open already.
+  let wanted = null, wantsSearch = false, reported = '';
   const barIcon = (id) => document.querySelector(id === 'settings' ? '#activity-bar [data-action="open-settings"]' : `#activity-bar [data-icon="${id}"]`);
   function openWanted() {
-    if (!wanted || !document.querySelector('#activity-bar button')) return;
+    if (!document.querySelector('#activity-bar button')) return;
+    if (wantsSearch) { wantsSearch = false; window.dispatchEvent(new CustomEvent('app:search-everywhere')); }
+    if (!wanted) return;
     const { id, toggle } = wanted, el = barIcon(id);
     wanted = null;
     // A dialog is answered first, as in the app, where it covers the bar. A section that is open already is closed by

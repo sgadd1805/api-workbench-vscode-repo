@@ -8,6 +8,7 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | Command | What it does |
 |---|---|
 | **API Workbench: Open** | Opens the app in an editor tab. |
+| **API Workbench: Search Everywhere** | Opens the app's search: requests, API operations, files by name, actions, settings and pages. **Shift Shift** does it too, in API Workbench's tabs and view. |
 | **API Workbench: Open Tools** | Opens the Tools window (JWT, Base64, JSON, diff, hashes, …) beside it. |
 | **API Workbench: Open Notes** | Opens Notes beside the app. |
 | **API Workbench: Show Data Folder** | Reveals the data folder in use (the desktop app's, when shared). |
@@ -21,6 +22,9 @@ The **API Workbench** icon in the activity bar opens a view with the desktop app
 Database and the rest, with the same icons. Picking one opens it in the app's tab. **Audio** lists the extension's audio commands,
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
+
+**Shift Shift elsewhere in VS Code:** it is left alone there, as keymaps such as IntelliJ's use it. To have it open this search from
+any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiWorkbench.searchEverywhere" }`.
 
 **Settings:**
 

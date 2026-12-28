@@ -17,12 +17,12 @@ const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
 //            cipher (host/desktop.js's, when userDataDir is the desktop app's folder), onBar (host/panels.js) }
-// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openSection(id), invoke(channel, ...args), stop() }
+// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openSection(id), openSearch(), invoke(channel, ...args), stop() }
 async function startBackend(vscode, { userDataDir, secrets, state = null, extensionPath, cipher = null, onBar }) {
   fs.mkdirSync(userDataDir, { recursive: true });
   const shared = !!cipher;
   const ipc = createIpc();
-  const panels = createPanels({ vscode, ipc, extensionPath, onBar });
+  const panels = createPanels({ vscode, ipc, extensionPath, onBar, onSearch: () => openSearch() });
   await install(vscode, { userDataDir, secrets, state, panels, cipher });
   for (const name of MODULES) require(`api-workbench/main/${name}.js`).register(ipc);
   require('./login').register(ipc, vscode, { focus: () => openMain() }); // after main/login.js, main/oauth.js and main/claude.js: replaces their login-window channels
@@ -38,11 +38,13 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
     const toggle = !!alive(windows.main) && windows.main.isVisible();
     openMain().post({ type: 'section', id, toggle });
   };
+  // The app's search everywhere, as Shift Shift in its tab opens it.
+  const openSearch = () => openMain().post({ type: 'search' });
   // A channel called as the main page would call it (for commands such as Open Tools).
   const invoke = (channel, ...args) => ipc.invoke({ sender: windows.main?.webContents, senderFrame: { url: '' } }, channel, args);
   // → a promise: the last save is on disk
   const stop = () => { terminal.dispose(); return mcp ? mcp.around(quit) : quit(); };
-  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openSection, invoke, stop };
+  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openSection, openSearch, invoke, stop };
 }
 
 module.exports = { startBackend };

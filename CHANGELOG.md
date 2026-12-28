@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+- **Shift Shift** opens search everywhere in API Workbench's tabs and its activity bar view: requests, API operations, actions, settings,
+  pages, and now files by name. The command **API Workbench: Search Everywhere** does the same from anywhere.
 - Fixed: **Import → api-client.json** did nothing. The same went for **Requests from an api-client.json**, **Token source from file**,
   **Restore from backup**, the collection runner's data file, and opening a file in Tools → Diff.
 - An `api-client.json` at the root of the folder open in VS Code is offered for import when API Workbench opens, if no

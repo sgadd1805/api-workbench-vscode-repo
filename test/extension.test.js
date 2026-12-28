@@ -101,7 +101,7 @@ function showView() {
   const posted = []; let receive;
   provider.resolveWebviewView({ onDidDispose() {}, webview: { cspSource: 'https://webview', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (fn) => { receive = fn; } } });
   receive({ type: 'ready' });
-  return { items: () => posted.at(-1).items, pick: (id) => receive({ type: 'pick', id }) };
+  return { items: () => posted.at(-1).items, pick: (id) => receive({ type: 'pick', id }), search: () => receive({ type: 'search' }) };
 }
 const until = async (ok) => { for (let i = 0; i < 500 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); assert.ok(ok()); };
 
@@ -135,4 +135,24 @@ test('the view\'s Audio lists the audio commands, without the app', async () => 
   await until(() => calls.commands.some((c) => c[0] === 'apiWorkbench.decodeAudioMessage'));
   assert.deepEqual(listed, ['recordAudio', 'playAudioMessage', 'encodeAudioMessage', 'decodeAudioMessage'].map((c) => `apiWorkbench.${c}`));
   assert.equal(fake.panels.length, before);
+});
+
+test('Search Everywhere opens the app\'s tab with its search; Shift Shift in the Tools tab and in the view does too', async () => {
+  config.dataFolder = 'extension';
+  const extension = start();
+  await commands.get('apiWorkbench.searchEverywhere')();
+  const main = fake.panels.at(-1);
+  main.send({ type: 'ready' });
+  assert.equal(main.posted.filter((m) => m.type === 'search').length, 1);
+  assert.deepEqual(calls.errors, []);
+  await commands.get('apiWorkbench.openTools')();
+  const tools = fake.panels.at(-1);
+  assert.match(tools.webview.html, /data-double-shift="[^"]*doubleshift\.js"/);
+  assert.doesNotMatch(main.webview.html, /data-double-shift/, 'the app listens itself');
+  tools.send({ type: 'ready' }); tools.send({ type: 'search' });
+  assert.equal(main.posted.filter((m) => m.type === 'search').length, 2);
+  showView().search();
+  assert.deepEqual(calls.commands.at(-1), ['apiWorkbench.searchEverywhere']);
+  main.dispose(); tools.dispose();
+  await extension.deactivate();
 });

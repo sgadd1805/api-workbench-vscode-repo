@@ -37,6 +37,7 @@ function page({ toolsPage = null, platform = 'Linux x86_64', bar = {}, modal = (
     history: { replaceState() {} },
     location: { href: 'https://webview/index.html' },
     addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); },
+    dispatched: [], dispatchEvent: (e) => { win.dispatched.push(e.type); }, CustomEvent: class { constructor(type) { this.type = type; } },
     MouseEvent: class { constructor(type) { this.type = type; } },
     atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     console,
@@ -147,4 +148,13 @@ test('the left bar: what it shows is reported when it changes, and a section pic
   assert.equal(bar.settings.clicks, 1);
   modal = true; pick('git', true);
   assert.equal(bar.git.clicks, 1, 'a dialog is answered first');
+});
+
+test('the search asked for by VS Code\'s command opens once the app is drawn', () => {
+  const bar = {}, w = page({ bar });
+  w.deliver({ type: 'search' });
+  assert.deepEqual(w.dispatched, []);
+  Object.assign(bar, { requests: {} });
+  w.barDrawn(); w.barDrawn();
+  assert.deepEqual(w.dispatched, ['app:search-everywhere']);
 });
