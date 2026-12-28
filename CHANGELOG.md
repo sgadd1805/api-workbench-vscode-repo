@@ -20,6 +20,7 @@
 - **Without a project:** Tasks & logs, Project commands, AWS Batch, CloudWatch logs, Database, Record timeline and Actuator work with
   **No project** chosen in the project menu. Project commands then come from the folder open in VS Code, or one you choose. The
   project you had in front, or none, comes back when API Workbench opens again.
+- **Tasks & logs** is among the links in Tools, and its link in the side panel opens the page as well as the list.
 - An action that fails says what went wrong, instead of doing nothing.
 
 ## 0.2.0
