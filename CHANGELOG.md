@@ -17,6 +17,8 @@
 - **CloudWatch logs:** find log groups, keep the ones you use, search them by time, words and stream, and follow new lines. Read-only.
 - **AWS Batch and CloudWatch logs** have their own links in the side panel. Signing in lists the profiles in your local AWS files (or
   another folder), and signs in again in your browser when single sign-on has expired.
+- **Liquibase,** on the Database page: which changes of a changelog have run in a database, which haven't, which are skipped and why,
+  and what the database has that the files don't. Reads XML, YAML, JSON and SQL changelogs, for Postgres. It never runs a change.
 - **Performance page:** how full each drive is, and your busiest and longest-running processes, each with a command to copy that ends
   it (`kill`, or `taskkill` on Windows).
 - **Without a project:** Tasks & logs, Project commands, AWS Batch, CloudWatch logs, Database, Record timeline and Actuator work with
