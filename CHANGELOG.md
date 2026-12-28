@@ -31,6 +31,10 @@
 - **Claude Code sessions** saved on this computer are listed below the topics. Find one by title or folder, read it, and copy the command that
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
+- **Redirects to another site** no longer take API keys and tokens typed as headers along; a warning lists the headers left out.
+- A response over 200 MB, also once unpacked, is refused with a message.
+- Typing a URL stays quick with thousands of requests in the list, and so do long Claude chats while an answer comes in.
+- The download is about 40% smaller.
 
 ## 0.2.0
 
