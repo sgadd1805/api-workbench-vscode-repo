@@ -30,9 +30,12 @@
   Claude asks before it sends a request or searches a log. This replaces the old way, which sent data to Anthropic.
 - **Claude chat, projects and topics:** the Claude view lists your projects with topics under each. Every topic is its own conversation,
   which you can rename, move or delete. A question on a response or a log becomes a topic of that project.
+- **Claude reviews your changes:** on **Compare branches**, *Review changes* puts Claude's notes between the changed lines, with a fix to copy
+  where a few lines would do. You can see what is sent first, and leave files out. It uses the same private Bedrock connection.
 - **Claude Code sessions** saved on this computer are listed below the topics. Find one by title or folder, read it, and copy the command that
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
+- Fixed: a password on the first line below another key in YAML text was not taken out before the text went to Claude.
 - **Redirects to another site** no longer take API keys and tokens typed as headers along; a warning lists the headers left out.
 - A response over 200 MB, also once unpacked, is refused with a message.
 - An API document read from an address can be 20 MB at most, and YAML that repeats its parts millions of times is refused.

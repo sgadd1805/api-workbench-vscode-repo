@@ -48,7 +48,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
 - **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there.
-- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude") runs on Amazon Bedrock in your company's own AWS
+- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes") runs on Amazon Bedrock in your company's own AWS
   account, over a private address only (AWS PrivateLink, reached through your network or VPN). It never uses the public internet
   for this, and is off until you set it up on its page.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
