@@ -1,5 +1,10 @@
 # Changelog
 
+## Next
+
+- **Claude chat setup:** *Fill in from Claude Code's settings* takes the AWS profile, region, private Bedrock address and model from Claude Code's
+  `settings.json`, for you to look at before you turn the chat on. Keys and tokens in that file are not taken over.
+
 ## 0.3.0
 
 - **Shift Shift** opens search everywhere in API Workbench's tabs and its activity bar view: requests, API operations, actions, settings,
