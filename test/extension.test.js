@@ -24,6 +24,10 @@ vscode.Uri = class Uri { static file(p) { return Object.assign(new Uri(), file(p
 vscode.commands.registerCommand = (id, fn) => { commands.set(id, fn); return { dispose() {} }; };
 let provider = null;
 vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return { dispose() {} }; };
+// The Edited Files view (test/editedfiles.test.js), without the Git extension.
+vscode.EventEmitter = class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} };
+vscode.window.createTreeView = () => ({ dispose() {} });
+vscode.extensions = { getExtension: () => undefined };
 vscode.workspace.onDidChangeConfiguration = (fn) => { configListener = fn; return { dispose() {} }; };
 
 const load = Module._load;

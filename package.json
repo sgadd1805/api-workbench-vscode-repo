@@ -130,7 +130,14 @@
           "id": "apiWorkbench.home",
           "type": "webview",
           "name": "API Workbench",
-          "icon": "media/activity.svg"
+          "icon": "media/activity.svg",
+          "initialSize": 2
+        },
+        {
+          "id": "apiWorkbench.edited",
+          "name": "Edited Files",
+          "icon": "media/activity.svg",
+          "initialSize": 1
         }
       ]
     },

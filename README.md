@@ -23,6 +23,9 @@ Database and the rest, with the same icons. Picking one opens it in the app's ta
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
 
+Below the sections, **Edited Files** lists every file with changes you haven't committed, staged or not, in all the Git repositories
+open in VS Code. It needs no project, and stays up to date by itself. Click a file to see its changes since the last commit.
+
 **Shift Shift elsewhere in VS Code:** it is left alone there, as keymaps such as IntelliJ's use it. To have it open this search from
 any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiWorkbench.searchEverywhere" }`.
 
@@ -105,6 +108,7 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
 - **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the app's left bar with its own icon drawings. The bridge
   reports what the bar in the page shows, and clicks the icon that was picked. A new icon in the app has to be added to `SECTIONS`; a test
   fails if one is missing.
+- **Edited Files:** `host/editedfiles.js` lists what VS Code's own Git extension reports, so it runs without the backend.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead
   of Electron's `ipcMain` (`host/backend.js`). Requests, gRPC, WebSockets, git, tasks, logs, the mock server,
   the proxy, OpenTelemetry and MCP all run from there.
