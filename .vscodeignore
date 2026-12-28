@@ -26,3 +26,10 @@ node_modules/@anthropic-ai/*/src/**
 node_modules/@anthropic-ai/**/*.map
 node_modules/@anthropic-ai/**/*.d.ts
 node_modules/@anthropic-ai/**/*.d.mts
+node_modules/**/*.map
+node_modules/**/*.ts
+node_modules/**/*.mts
+node_modules/**/*.cts
+node_modules/@types/**
+node_modules/@smithy/**/dist-es/**
+node_modules/@aws-sdk/**/dist-es/**
