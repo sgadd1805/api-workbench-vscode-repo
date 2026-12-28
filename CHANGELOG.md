@@ -38,6 +38,8 @@
   where a few lines would do. You can see what is sent first, and leave files out. It uses the same private Bedrock connection.
 - **Claude fixes a failed build:** when a task on **Tasks & logs** fails, Claude reads its output and the files it names, says why, and shows a change.
   Apply it with a click, run the one test that failed, or undo it. Nothing changes before you press Apply.
+- **Ask the database:** on the **Database** page, write a question and Claude writes the query. You see it first and press Run, edit it or save it.
+  It can only read. Claude gets the names of tables and columns, and never their rows.
 - **Claude Code sessions** saved on this computer are listed below the topics. Find one by title or folder, read it, and copy the command that
   resumes it. It works with the chat off, and sends nothing.
 - An action that fails says what went wrong, instead of doing nothing.
