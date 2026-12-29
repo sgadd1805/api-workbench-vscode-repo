@@ -9,15 +9,13 @@ const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'webview', 'bridge.js'), 'utf8');
 
-// bar: the app's left bar, { id: { on, badge, title, clicks } }; barDrawn() plays the app drawing it.
+// bar: the app's left bar, { drawn, pages }; barDrawn() plays the app drawing it.
 function page({ toolsPage = null, platform = 'Linux x86_64', bar = {}, modal = () => false } = {}) {
   const posted = [], listeners = {}, onDocument = [], observers = [], ready = [];
-  const button = (id) => ({ dataset: { icon: id }, title: bar[id].title || id, getAttribute: () => String(!!bar[id].on), querySelector: () => (bar[id].badge ? { textContent: bar[id].badge } : null), click() { bar[id].clicks = (bar[id].clicks || 0) + 1; } });
   const find = (selector) => {
     if (selector === 'meta[name="aw-tools-page"]') return toolsPage ? { content: toolsPage } : null;
     if (selector === '#modal-root .modal') return modal() ? {} : null;
-    const id = selector === '#activity-bar button' ? Object.keys(bar)[0] : selector.includes('open-settings') ? 'settings' : /data-icon="(\w+)"/.exec(selector)?.[1];
-    return bar[id] ? button(id) : null;
+    return selector === '#activity-bar button' && bar.drawn ? {} : null;
   };
   class Node { addEventListener(type, fn) { onDocument.push([type, fn]); } removeEventListener(type, fn) { const i = onDocument.findIndex(([t, f]) => t === type && f === fn); if (i >= 0) onDocument.splice(i, 1); } constructor() { this.isConnected = true; this.clicks = 0; } dispatchEvent() { this.clicks++; this.onclick?.(); return true; } }
   class HTMLIFrameElement {
@@ -33,11 +31,11 @@ function page({ toolsPage = null, platform = 'Linux x86_64', bar = {}, modal = (
     acquireVsCodeApi: () => ({ postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) }),
     MutationObserver: class { constructor(fn) { observers.push(fn); } observe() {} },
     barDrawn: () => { for (const fn of ready.splice(0)) fn(); for (const fn of observers) fn(); },
-    document: { querySelector: find, querySelectorAll: () => Object.keys(bar).filter((id) => id !== 'settings').map(button), getElementById: () => ({}), addEventListener: (_type, fn) => ready.push(fn), currentScript: { dataset: { query: '' } }, documentElement: { style: {} } },
+    document: { querySelector: find, querySelectorAll: () => [], getElementById: () => ({ dataset: { pages: bar.pages && JSON.stringify(bar.pages) } }), addEventListener: (_type, fn) => ready.push(fn), currentScript: { dataset: { query: '' } }, documentElement: { style: {}, dataset: {} } },
     history: { replaceState() {} },
     location: { href: 'https://webview/index.html' },
     addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); },
-    dispatched: [], dispatchEvent: (e) => { win.dispatched.push(e.type); }, CustomEvent: class { constructor(type) { this.type = type; } },
+    dispatched: [], dispatchEvent: (e) => { win.dispatched.push(e.detail ? [e.type, e.detail.id, e.detail.toggle] : e.type); }, CustomEvent: class { constructor(type, { detail } = {}) { this.type = type; this.detail = detail; } },
     MouseEvent: class { constructor(type) { this.type = type; } },
     atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     console,
@@ -130,31 +128,27 @@ test('the Tools iframe starts from VS Code\'s empty document and gets the page t
   assert.deepEqual(did, ['load hidden from the app', 'open', '<p>Tools</p>', 'close']);
 });
 
-test('the left bar: what it shows is reported when it changes, and a section picked in the activity bar\'s view is clicked in it', () => {
+test('the left bar: its pages are reported when they change, and one picked in the activity bar\'s view is opened by the app', () => {
   const bar = {}; let modal = false;
   const w = page({ bar, modal: () => modal }), reports = () => w.posted.filter((m) => m.type === 'bar').map((m) => m.icons);
   const pick = (id, toggle) => w.deliver({ type: 'section', id, toggle });
+  assert.equal(w.document.documentElement.dataset.barWithout, 'files search audio');
   pick('git', false); // before the app has drawn anything
-  Object.assign(bar, { requests: { on: true }, git: { badge: '3', title: 'Source control (3 changed files)' }, settings: {} });
+  assert.deepEqual(w.dispatched, []);
+  Object.assign(bar, { drawn: true, pages: [{ id: 'requests', on: true, badge: '', hint: 'Requests' }, { id: 'git', on: false, badge: '3', hint: 'Source control (3 changed files)' }] });
   w.barDrawn(); w.barDrawn();
-  assert.equal(bar.git.clicks, 1, 'opened once the bar is there, once');
-  assert.deepEqual(reports(), [[{ id: 'requests', on: true, badge: '', hint: 'requests' }, { id: 'git', on: false, badge: '3', hint: 'Source control (3 changed files)' }]]);
-
-  pick('requests', false);
-  assert.equal(bar.requests.clicks, undefined, 'open already, in a tab that wasn\'t in front: stays open');
-  pick('requests', true);
-  assert.equal(bar.requests.clicks, 1, 'in front: its icon closes it');
-  pick('settings', true); pick('gone', true);
-  assert.equal(bar.settings.clicks, 1);
+  assert.deepEqual(w.dispatched, [['app:open-page', 'git', false]], 'opened once the bar is there, once');
+  assert.deepEqual(reports(), [bar.pages]);
+  pick('requests', true); assert.deepEqual(w.dispatched.at(-1), ['app:open-page', 'requests', true]);
   modal = true; pick('git', true);
-  assert.equal(bar.git.clicks, 1, 'a dialog is answered first');
+  assert.equal(w.dispatched.length, 2, 'a dialog is answered first');
 });
 
 test('the search asked for by VS Code\'s command opens once the app is drawn', () => {
   const bar = {}, w = page({ bar });
   w.deliver({ type: 'search' });
   assert.deepEqual(w.dispatched, []);
-  Object.assign(bar, { requests: {} });
+  bar.drawn = true;
   w.barDrawn(); w.barDrawn();
   assert.deepEqual(w.dispatched, ['app:search-everywhere']);
 });

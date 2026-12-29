@@ -2,17 +2,25 @@
 
 ## Unreleased
 
+- **A tidier side panel and left bar:** the pages are in seven groups now, Requests, Code, Run, Data, Work, Claude and More, instead of an icon
+  each. In the side panel the groups fold. In the app's tab a group opens the page you were on last in it, with the others listed by name. Pin a page
+  to give it an icon of its own. Pages you had hidden stay hidden, and the order you chose is kept within each group. **Pipelines** has its own page in *Run*.
 - **Speak to Claude chat:** the microphone button beside the message listens until you press Done, and the Whisper installed on your computer writes
   down what you said, to look at before you send it. No file is saved: the sound is only in memory. It needs ffmpeg (or sox) like Record Audio;
   choose your Whisper under *Chat settings*.
 - **Encoded messages in Claude chat:** the same button takes a message that another computer plays with **Play Text as Sound**, and puts the decoded
   text in the message box. No file is saved, and it takes no Whisper.
+- **Recent Files,** in the activity bar view: the last 50 files you had open in VS Code, newest first, in any folder and with no project needed.
+  Click one to open it again.
+- **Claude chats in separate tabs:** a new topic leaves the one you had open in a tab of its own, and *Open in its own tab*, Ctrl- or ⌘-click or
+  middle-click does it for any topic. Several can be answered at once, also side by side; a tab shows when Claude is writing or has a new answer. They
+  are tabs inside API Workbench, and are there again after a restart.
 
-- **Pipelines,** in *Tasks & logs*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
+- **Pipelines,** in *Run*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
   requests, checks the result of a saved database query, watches a log for errors, waits for a line in it, or starts a task. Each step can stop the
   pipeline when it fails. A run shows every step's result, time and output; start again from the step that failed, or look at earlier runs. On Windows
   scripts run in Git Bash, which comes with Git for Windows. Databases are only read. Pipelines also work without a project, and in `api-client.json`.
-- **Dashboard,** a new section: run tasks and pipelines at the times you choose, see how they went, and put saved queries, flagged log lines, request
+- **Dashboard,** in *Run*: run tasks and pipelines at the times you choose, see how they went, and put saved queries, flagged log lines, request
   results and task states in panels, as numbers, tables or charts. Works for each project and without one. Schedules run while VS Code (or the
   desktop app) is open: with API Workbench's tab closed, one that is due opens the tab behind your file. A run missed meanwhile starts at the next opening.
 - A database that asks for a password when the connection has none now says so, instead of waiting without an end.

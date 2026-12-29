@@ -14,6 +14,7 @@ const { createAudioMessages } = require('./host/audiomessages');
 const { createSectionsView } = require('./host/sections');
 const { createScheduleWatch } = require('./host/schedule');
 const { createEditedFiles } = require('./host/editedfiles');
+const { createRecentFiles } = require('./host/recentfiles');
 
 const SHARED_NOTICE = 'api-workbench.sharedNoticeShown';
 const NOT_FOUND_NOTICE = 'api-workbench.desktopNotFoundShown';
@@ -139,6 +140,8 @@ function activate(context) {
   subscribe(vscode.window.registerWebviewViewProvider('apiWorkbench.home', sections));
   // Below it, the files Claude Code edited or made.
   subscribe(createEditedFiles({ vscode }));
+  // And the files last open in VS Code.
+  subscribe(createRecentFiles({ vscode, state: context.workspaceState }));
 
   // Schedules run as long as VS Code is open, also with the app's tab closed.
   schedules = createScheduleWatch({ state: context.globalState, setting: dataSetting, isOpen: () => !!backend?.windows.main && !backend.windows.main.isDestroyed(),
