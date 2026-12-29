@@ -55,6 +55,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   then kept in VS Code's secret storage. Set the setting to `extension` to keep separate data and never ask.
 - **The microphone**, only while **Record Audio** is recording or the Claude chat is listening (its microphone button), through ffmpeg or sox; the system asks first.
   What you say to the Claude chat is written down by the Whisper on your computer. It is kept in memory only, never in a file, and Claude gets only the text you send.
+  A message played as tones (**Play Text as Sound**) is decoded there the same way.
 - **The speakers**, only while **Play Text as Sound** plays.
 - **The network**: the requests you send, to the hosts you choose. Servers it can run (mock server, proxy,
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
