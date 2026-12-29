@@ -2,6 +2,8 @@
 
 ## Next
 
+- **Liquibase** reads Groovy changelogs too, next to XML, YAML, JSON and SQL. The files are never run: changes made by a loop, a condition or your
+  own code aren't listed, and a note names the lines.
 - **Edited by Claude,** in the activity bar view: every file Claude Code edited or created in the folders open in VS Code, by session, with no
   project needed. It keeps up while Claude works. Click a file to see what changed.
 - **Claude chat setup:** *Fill in from Claude Code's settings* takes the AWS profile, region, private Bedrock address and model from Claude Code's
