@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.4.0
 
 - **Story changes,** a new section: what changed for each story or branch, and how much of it you have read. Database, security and logic files
   come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it changes again the tick clears, and
