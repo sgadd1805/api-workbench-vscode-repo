@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A tidier side panel and left bar:** the pages are in seven groups now, Requests, Code, Run, Data, Work, Claude and More, instead of an icon
+  each. In the side panel the groups fold. In the app's tab a group opens the page you were on last in it, with the others listed by name. Pin a page
+  to give it an icon of its own. Pages you had hidden stay hidden, and the order you chose is kept within each group. **Pipelines** has its own page in *Run*.
 - **Speak to Claude chat:** the microphone button beside the message listens until you press Done, and the Whisper installed on your computer writes
   down what you said, to look at before you send it. No file is saved: the sound is only in memory. It needs ffmpeg (or sox) like Record Audio;
   choose your Whisper under *Chat settings*.
