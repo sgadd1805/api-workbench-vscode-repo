@@ -23,6 +23,13 @@ Database and the rest, with the same icons. Picking one opens it in the app's ta
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
 
+Below the sections, **Edited by Claude** lists every file Claude Code edited or created, under the session that did it, newest first,
+and keeps up while Claude works. It shows the sessions started in the folders open in VS Code (all of them when no folder is open) and
+needs no project. Click a file to see what changed since before Claude first edited it in that session. For a file one of Claude's
+subagents edited first, that is since the last commit. The list comes from the sessions Claude Code saves on your computer, which it deletes after 30 days
+unless its `cleanupPeriodDays` setting says otherwise. Files changed by a command Claude ran, such as `sed` or a code generator, aren't
+in it, because the sessions don't name them.
+
 **Shift Shift elsewhere in VS Code:** it is left alone there, as keymaps such as IntelliJ's use it. To have it open this search from
 any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiWorkbench.searchEverywhere" }`.
 
@@ -105,6 +112,8 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
 - **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the app's left bar with its own icon drawings. The bridge
   reports what the bar in the page shows, and clicks the icon that was picked. A new icon in the app has to be added to `SECTIONS`; a test
   fails if one is missing.
+- **Edited by Claude:** `host/claudeedits.js` reads Claude Code's session files, on from where it stopped, and `host/editedfiles.js` shows the
+  list. Neither needs the backend. The files' format is internal to Claude Code: a new version can change it.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead
   of Electron's `ipcMain` (`host/backend.js`). Requests, gRPC, WebSockets, git, tasks, logs, the mock server,
   the proxy, OpenTelemetry and MCP all run from there.

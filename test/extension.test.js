@@ -24,6 +24,11 @@ vscode.Uri = class Uri { static file(p) { return Object.assign(new Uri(), file(p
 vscode.commands.registerCommand = (id, fn) => { commands.set(id, fn); return { dispose() {} }; };
 let provider = null;
 vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return { dispose() {} }; };
+// The Edited by Claude view (test/editedfiles.test.js), off screen.
+vscode.EventEmitter = class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} };
+vscode.window.createTreeView = () => ({ visible: false, onDidChangeVisibility: () => ({ dispose() {} }), dispose() {} });
+vscode.workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
+vscode.workspace.registerTextDocumentContentProvider = () => ({ dispose() {} });
 vscode.workspace.onDidChangeConfiguration = (fn) => { configListener = fn; return { dispose() {} }; };
 
 const load = Module._load;

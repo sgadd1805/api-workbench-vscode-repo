@@ -12,6 +12,7 @@ const { resolveDataFolder } = require('./host/desktop');
 const { createRecorder } = require('./host/recorder');
 const { createAudioMessages } = require('./host/audiomessages');
 const { createSectionsView } = require('./host/sections');
+const { createEditedFiles } = require('./host/editedfiles');
 
 const SHARED_NOTICE = 'api-workbench.sharedNoticeShown';
 const NOT_FOUND_NOTICE = 'api-workbench.desktopNotFoundShown';
@@ -130,6 +131,8 @@ function activate(context) {
     },
   });
   subscribe(vscode.window.registerWebviewViewProvider('apiWorkbench.home', sections));
+  // Below it, the files Claude Code edited or made.
+  subscribe(createEditedFiles({ vscode }));
 
   // Which data folder is used is settled when the backend starts: a change needs a reload once it's running.
   subscribe(vscode.workspace.onDidChangeConfiguration((e) => {
