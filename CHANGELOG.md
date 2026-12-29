@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A calmer look:** the sidebar, editors and panels are rounded surfaces with gaps instead of lines, and buttons, tabs, fields and menus have softer
+  corners and fills. Colours still come from your VS Code theme. In dark themes the methods and results (GET, POST, passed, failed) are less bright. With
+  *API Workbench › Theme* set to `app`, dark mode is the app's new blue-grey.
 - **A tidier side panel and left bar:** the pages are in seven groups now, Requests, Code, Run, Data, Work, Claude and More, instead of an icon
   each. In the side panel the groups fold. In the app's tab a group opens the page you were on last in it, with the others listed by name. Pin a page
   to give it an icon of its own. Pages you had hidden stay hidden, and the order you chose is kept within each group. **Pipelines** has its own page in *Run*.
