@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **Claude chat without a private address:** the private Bedrock address is optional now. Left empty, Claude is reached at Amazon's public address
   for your region, over the internet, still in your own AWS account and never at Anthropic. The setup and the line under each question say so.
