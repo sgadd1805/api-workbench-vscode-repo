@@ -1,12 +1,13 @@
 'use strict';
 // API Workbench: Record Audio. VS Code webviews aren't given the microphone, so the recording is made by
 // ffmpeg (or sox's rec, on macOS and Linux) run from the extension host, into a file the user picks. A status
-// bar item shows the time and stops it. Stopping asks the tool to finish the file (ffmpeg: q on stdin, rec:
+// bar item shows the time and a wave of the sound, and stops it. Stopping asks the tool to finish the file (ffmpeg: q on stdin, rec:
 // SIGINT), so its header is complete; one that doesn't exit within STOP_GRACE_MS is killed.
 // On macOS the first recording makes the system ask whether VS Code may use the microphone.
 const fs = require('fs');
 const path = require('path');
 const { spawn: nodeSpawn, execFile: nodeExecFile } = require('child_process');
+const { levelReader, tailLevels } = require('./soundlevel');
 const { clock, sentence, lastLine, revealLabel, defaultFolder, saveTarget } = require('./audiofiles');
 
 const CONTEXT_KEY = 'apiWorkbench.recording';
@@ -42,16 +43,21 @@ function findTool({ env = process.env, platform = process.platform, isFile } = {
   return rec ? { name: 'rec', file: rec } : null;
 }
 
+// ffmpeg's second output, for the wave: the same sound as plain samples on stdout, sent on as soon as they are there
+const LEVEL_RATE = 16000;
+const LEVELS = ['-ac', '1', '-ar', String(LEVEL_RATE), '-f', 's16le', '-flush_packets', '1', 'pipe:1'];
+
 // The command line that records from `device` (empty: the system default) into `out`. → { args, env }
 // Mono at 48 kHz, and a WAV as 16-bit PCM: what Decode Audio Message reads (host/audiomodem.js).
 function recordArgs({ tool, platform, device = '', out, env = process.env }) {
   const wav = /\.wav$/i.test(out);
-  if (tool === 'rec') return { args: ['-q', '-c', '1', '-r', '48000', ...(wav ? ['-b', '16'] : []), out], env: device ? { ...env, AUDIODEV: device } : env };
+  // PulseAudio would otherwise hand sox its sound two seconds at a time, and the wave would stand still between.
+  if (tool === 'rec') return { args: ['-q', '-c', '1', '-r', '48000', ...(wav ? ['-b', '16'] : []), out], env: { PULSE_LATENCY_MSEC: '80', ...env, ...(device && { AUDIODEV: device }) } };
   const input = {
     darwin: ['-f', 'avfoundation', '-i', `:${device || 'default'}`],
     win32: ['-f', 'dshow', '-i', `audio=${device}`],
   }[platform] || ['-f', 'pulse', '-i', device || 'default'];
-  return { args: ['-hide_banner', '-loglevel', 'error', '-nostats', '-y', ...input, '-ac', '1', '-ar', '48000', ...(wav ? ['-c:a', 'pcm_s16le'] : []), out], env };
+  return { args: ['-hide_banner', '-loglevel', 'error', '-nostats', '-y', ...input, ...LEVELS, '-ac', '1', '-ar', '48000', ...(wav ? ['-c:a', 'pcm_s16le'] : []), out], env };
 }
 
 // The audio devices in `ffmpeg -list_devices true -f dshow -i dummy`'s output, in either of its formats:
@@ -71,6 +77,11 @@ function parseDshowAudio(text) {
   }
   return names;
 }
+
+// The last WAVE levels as a wave of text, as a status bar item can't hold a picture. Quiet speech is only a few hundredths of full
+// scale, so the height goes with the square root.
+const WAVE = 12, BLOCKS = '▁▂▃▄▅▆▇█';
+const waveText = (levels) => levels.slice(-WAVE).map((l) => BLOCKS[Math.min(7, Math.floor(Math.sqrt(l) * 8))]).join('').padStart(WAVE, BLOCKS[0]);
 
 const elapsed = (ms) => clock(Math.floor(ms / 1000));
 const stamp = (d = new Date()) => d.toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
@@ -120,7 +131,7 @@ function createRecorder({ vscode, onChange = () => {}, spawn = nodeSpawn, execFi
     if (!out || current) return;
 
     const { args, env: childEnv } = recordArgs({ tool: tool.name, platform, device: dev, out, env });
-    const rec = { tool: tool.name, file: out, started: Date.now(), stoppedAt: 0, stopping: false, finished: false, stderr: '' };
+    const rec = { tool: tool.name, file: out, started: Date.now(), stoppedAt: 0, stopping: false, finished: false, stderr: '', levels: [] };
     rec.done = new Promise((resolve) => { rec.resolve = resolve; });
     current = rec;
 
@@ -129,16 +140,23 @@ function createRecorder({ vscode, onChange = () => {}, spawn = nodeSpawn, execFi
     rec.item.command = 'apiWorkbench.stopRecording';
     rec.item.tooltip = `Recording to ${out}. Click to stop.`;
     rec.item.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
-    const tick = () => { rec.item.text = `$(record) ${elapsed(Date.now() - rec.started)}`; };
+    // The text changes several times a second: a screen reader gets one that doesn't.
+    rec.item.accessibilityInformation = { label: 'Recording audio. Click to stop.', role: 'button' };
+    const tick = () => { rec.item.text = `$(record) ${elapsed(Date.now() - rec.started)}${rec.levels.length ? ` ${waveText(rec.levels)}` : ''}`; };
+    // Drawn at every second level, about six times a second
+    let n = 0;
+    const level = (l) => { if (rec.stopping || rec.finished) return; rec.levels = [...rec.levels, l].slice(-WAVE); if (++n % 2 === 0) tick(); };
     tick();
     rec.item.show();
     rec.timer = setInterval(tick, 1000);
     setContext(true);
 
     try {
-      rec.child = spawn(tool.file, args, { env: childEnv, stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });
+      rec.child = spawn(tool.file, args, { env: childEnv, stdio: ['pipe', tool.name === 'ffmpeg' ? 'pipe' : 'ignore', 'pipe'], windowsHide: true });
     } catch (err) { finish(rec, err); return; }
     rec.child.stderr?.on('data', (d) => { rec.stderr = (rec.stderr + d).slice(-4000); });
+    if (tool.name === 'ffmpeg') rec.child.stdout?.on('data', levelReader(LEVEL_RATE, level));
+    else if (/\.wav$/i.test(out)) rec.untail = tailLevels(out, 48000, level);
     rec.child.stdin?.on('error', () => {}); // the tool may already have gone when q is written
     rec.child.on('error', (err) => finish(rec, err));
     rec.child.on('exit', (code, signal) => finish(rec, null, code, signal));
@@ -153,6 +171,7 @@ function createRecorder({ vscode, onChange = () => {}, spawn = nodeSpawn, execFi
       clearInterval(rec.timer);
       rec.item.text = '$(loading~spin) Saving recording…';
       rec.item.command = undefined;
+      rec.item.accessibilityInformation = undefined;
       if (rec.tool === 'ffmpeg') { try { rec.child?.stdin?.end('q'); } catch { /* exited already */ } } else rec.child?.kill('SIGINT');
       rec.killTimer = setTimeout(() => rec.child?.kill('SIGKILL'), STOP_GRACE_MS);
     }
@@ -164,6 +183,7 @@ function createRecorder({ vscode, onChange = () => {}, spawn = nodeSpawn, execFi
     rec.finished = true;
     clearInterval(rec.timer);
     clearTimeout(rec.killTimer);
+    rec.untail?.();
     rec.item.dispose();
     if (current === rec) current = null;
     setContext(false);
@@ -189,4 +209,4 @@ function createRecorder({ vscode, onChange = () => {}, spawn = nodeSpawn, execFi
   return { start, stop, active: () => !!current };
 }
 
-module.exports = { createRecorder, findExecutable, findTool, recordArgs, parseDshowAudio, CONTEXT_KEY };
+module.exports = { createRecorder, findExecutable, findTool, recordArgs, parseDshowAudio, waveText, CONTEXT_KEY };

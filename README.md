@@ -12,7 +12,7 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | **API Workbench: Open Tools** | Opens the Tools window (JWT, Base64, JSON, diff, hashes, …) beside it. |
 | **API Workbench: Open Notes** | Opens Notes beside the app. |
 | **API Workbench: Show Data Folder** | Reveals the data folder in use (the desktop app's, when shared). |
-| **API Workbench: Record Audio** | Records from the microphone into a file you pick. Click the time in the status bar (or run **Stop Recording**) to stop. |
+| **API Workbench: Record Audio** | Records from the microphone into a file you pick. The status bar shows the time and a live wave of the sound. Click it (or run **Stop Recording**) to stop. |
 | **API Workbench: Play Text as Sound…** | Plays the selected text (or text you type) on the speakers as tones, now: for a computer that is recording to decode. |
 | **API Workbench: Decode Audio Message…** | Reads a message sent as sound out of a WAV (also on a WAV's Explorer menu, and the **Decode Message** button after recording). |
 | **API Workbench: Save Text as Audio…** | Turns the selected text (or text you type) into a WAV of tones that **Decode Audio Message** or `audiomodem.py` can read. |

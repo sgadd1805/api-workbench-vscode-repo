@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Record Audio** shows a live wave of the sound next to the time in the status bar, so you see that the microphone hears you.
+
 ## 0.4.0
 
 - **Story changes,** a new section: what changed for each story or branch, and how much of it you have read. Database, security and logic files
