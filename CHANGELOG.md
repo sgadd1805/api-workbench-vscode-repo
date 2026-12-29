@@ -10,8 +10,11 @@
   choose your Whisper under *Chat settings*.
 - **Encoded messages in Claude chat:** the same button takes a message that another computer plays with **Play Text as Sound**, and puts the decoded
   text in the message box. No file is saved, and it takes no Whisper.
+- **Claude chats in separate tabs:** a new topic leaves the one you had open in a tab of its own, and *Open in its own tab*, Ctrl- or ⌘-click or
+  middle-click does it for any topic. Several can be answered at once, also side by side; a tab shows when Claude is writing or has a new answer. They
+  are tabs inside API Workbench, and are there again after a restart.
 
-- **Pipelines,** in *Tasks & logs*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
+- **Pipelines,** in *Run*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
   requests, checks the result of a saved database query, watches a log for errors, waits for a line in it, or starts a task. Each step can stop the
   pipeline when it fails. A run shows every step's result, time and output; start again from the step that failed, or look at earlier runs. On Windows
   scripts run in Git Bash, which comes with Git for Windows. Databases are only read. Pipelines also work without a project, and in `api-client.json`.
