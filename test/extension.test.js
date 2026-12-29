@@ -111,29 +111,33 @@ function showView() {
   const posted = []; let receive;
   provider.resolveWebviewView({ onDidDispose() {}, webview: { cspSource: 'https://webview', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (fn) => { receive = fn; } } });
   receive({ type: 'ready' });
-  return { items: () => posted.at(-1).items, pick: (id) => receive({ type: 'pick', id }), search: () => receive({ type: 'search' }) };
+  return { items: () => posted.at(-1)?.items, pick: (id) => receive({ type: 'pick', id }), search: () => receive({ type: 'search' }) };
 }
 const until = async (ok) => { for (let i = 0; i < 500 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); assert.ok(ok()); };
 
 test('the activity bar view: a pick opens the section in the app\'s tab, and the view follows the app\'s bar and remembers its icons', async () => {
   config.dataFolder = 'extension';
   const state = new Map(), extension = start(state), view = showView(), before = fake.panels.length;
-  assert.deepEqual([view.items().length, view.items()[0].id, view.items().at(-1).id], [21, 'requests', 'settings']);
+  await until(() => view.items());
+  assert.deepEqual([view.items().length, view.items()[0].id, view.items().at(-1).id], [8, 'requests', 'settings']);
   view.pick('database');
   await until(() => fake.panels.length > before);
   const main = fake.panels.at(-1);
   main.send({ type: 'ready' });
   assert.deepEqual(main.posted.find((m) => m.type === 'section'), { type: 'section', id: 'database', toggle: false });
   main.send({ type: 'bar', icons: [{ id: 'git', on: true, badge: '3', hint: 'Source control (3 changed files)' }, { id: 'requests', on: false }, { id: 'unknown' }] });
-  assert.deepEqual(view.items().map((x) => [x.id, x.on, x.badge]), [['git', true, '3'], ['requests', false, ''], ['settings', false, '']]);
+  await until(() => view.items().length === 3);
+  assert.deepEqual(view.items().map((x) => [x.id, x.on, x.badge]), [['requests', false, ''], ['git', true, '3'], ['settings', false, '']]);
   view.pick('requests');
   await until(() => main.posted.filter((m) => m.type === 'section').length === 2);
   assert.equal(main.posted.findLast((m) => m.type === 'section').toggle, true, 'the tab is in front');
   main.dispose();
-  assert.deepEqual(view.items().map((x) => [x.id, x.on, x.badge]), [['git', false, ''], ['requests', false, ''], ['settings', false, '']], 'nothing is open any more');
+  await until(() => view.items().every((x) => !x.on && !x.badge)); // nothing is open any more
+  assert.deepEqual(view.items().map((x) => x.id), ['requests', 'git', 'settings']);
   await extension.deactivate();
   start(state);
-  assert.deepEqual(showView().items().map((x) => x.id), ['git', 'requests', 'settings']);
+  const again = showView(); await until(() => again.items());
+  assert.deepEqual(again.items().map((x) => x.id), ['requests', 'git', 'settings']);
   assert.deepEqual(calls.errors, []);
 });
 

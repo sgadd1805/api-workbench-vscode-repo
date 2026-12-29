@@ -18,10 +18,10 @@ GraphQL, gRPC, WebSocket and Server-Sent Events requests against your own servic
 | **API Workbench: Save Text as Audio…** | Turns the selected text (or text you type) into a WAV of tones that **Decode Audio Message** or `audiomodem.py` can read. |
 | **API Workbench: Extension Settings** | Opens the settings below. |
 
-The **API Workbench** icon in the activity bar opens a view with the desktop app's sections: Requests, Files, Source control,
-Database and the rest, with the same icons. Picking one opens it in the app's tab. **Audio** lists the extension's audio commands,
+The **API Workbench** icon in the activity bar opens a view with the desktop app's pages in seven groups that fold: Requests, Code, Run,
+Data, Work, Claude and More. Picking a page opens it in the app's tab, and its group unfolds. **Audio** lists the extension's audio commands,
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
-extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
+extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden pages, counts and which page is open.
 
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
@@ -118,8 +118,8 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
     main one (`webview/bridge.js`, `webview/embedded.js`).
 - **The bridge:** `webview/bridge.js` stands in for Electron's `ipcRenderer`. Then the app's own `preload.js`
   runs unchanged and builds `window.electronAPI`, so the UI calls the backend exactly as in the desktop app.
-- **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the app's left bar with its own icon drawings. The bridge
-  reports what the bar in the page shows, and clicks the icon that was picked. A new icon in the app has to be added to `SECTIONS`; a test
+- **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the pages of the app's left bar, in the app's groups and with its icon drawings. The bridge
+  reports the pages the app has now, and has it open the one that was picked. A new page in the app has to be added to `SECTIONS`; a test
   fails if one is missing.
 - **Recent Files:** `host/recentfiles.js` follows VS Code's tabs and keeps the paths in the workspace's own state.
 - **Edited by Claude:** the app's `main/claudeedits.js` reads Claude Code's session files, on from where it stopped, and `host/editedfiles.js`

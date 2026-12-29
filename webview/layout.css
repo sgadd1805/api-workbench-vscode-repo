@@ -11,9 +11,8 @@ code { color: inherit; background: var(--hover-2); }
 .topbar-right { flex-wrap: wrap; margin-left: auto; gap: 6px; }
 .topbar .btn-ghost { white-space: nowrap; }
 
-/* What VS Code does itself: files, searching in them, and audio (the extension's own commands). Files that a page of the
-   app opens, such as a changed file on the Git page, still open in its editor. */
-#activity-bar [data-icon="files"], #activity-bar [data-icon="search"], #activity-bar [data-icon="audio"], .sidebar-item[data-action="open-audio"] { display: none; }
+/* Audio is the extension's own commands (webview/bridge.js leaves it out of the left bar). */
+.sidebar-item[data-action="open-audio"] { display: none; }
 
 /* The app's notices, some with a button: on the left, as VS Code's own notifications cover the bottom right. */
 .notice { left: 16px; right: auto; max-width: min(480px, calc(100vw - 32px)); }

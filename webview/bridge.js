@@ -152,28 +152,28 @@
   Node.prototype.addEventListener = function (type, fn, ...rest) { return addEventListener.call(this, type, forKeys(type, fn), ...rest); };
   Node.prototype.removeEventListener = function (type, fn, ...rest) { return removeEventListener.call(this, type, forKeys(type, fn), ...rest); };
 
-  // The app's left bar (index.html's #activity-bar, drawn anew on every change): what it shows goes to the activity bar's
-  // view, and an icon picked there is clicked here. One picked while the app is starting waits for the bar.
+  // The app's left bar (index.html's #activity-bar, drawn anew on every change): its pages (data-pages) go to the activity
+  // bar's view, and one picked there is opened here. One picked while the app is starting waits for the bar.
   // The search (Shift Shift) opens the same way, and is left alone where it is open already.
   let wanted = null, wantsSearch = false, reported = '';
-  const barIcon = (id) => document.querySelector(id === 'settings' ? '#activity-bar [data-action="open-settings"]' : `#activity-bar [data-icon="${id}"]`);
   function openWanted() {
     if (!document.querySelector('#activity-bar button')) return;
     if (wantsSearch) { wantsSearch = false; window.dispatchEvent(new CustomEvent('app:search-everywhere')); }
     if (!wanted) return;
-    const { id, toggle } = wanted, el = barIcon(id);
+    const { id, toggle } = wanted;
     wanted = null;
-    // A dialog is answered first, as in the app, where it covers the bar. A section that is open already is closed by
-    // its icon, which is only meant when the user could see it.
-    if (!el || document.querySelector('#modal-root .modal') || (!toggle && el.getAttribute('aria-pressed') === 'true')) return;
-    el.click();
+    // A dialog is answered first, as in the app, where it covers the bar. A page that is open already is closed by
+    // picking it, which is only meant when the user could see it (toggle).
+    if (document.querySelector('#modal-root .modal')) return;
+    window.dispatchEvent(new CustomEvent('app:open-page', { detail: { id, toggle: !!toggle } }));
   }
   function reportBar() {
-    const icons = [...document.querySelectorAll('#activity-bar [data-icon]')].map((el) => ({
-      id: el.dataset.icon, on: el.getAttribute('aria-pressed') === 'true', badge: el.querySelector('.activity-badge')?.textContent || '', hint: el.title }));
-    const text = JSON.stringify(icons);
-    if (text !== reported) { reported = text; vscode.postMessage({ type: 'bar', icons }); }
+    const text = document.getElementById('activity-bar')?.dataset?.pages;
+    if (text && text !== reported) { reported = text; vscode.postMessage({ type: 'bar', icons: JSON.parse(text) }); }
   }
+  // What VS Code does itself isn't in the bar's groups: files, searching in them, and audio (the extension's own commands).
+  // Files that a page of the app opens, such as a changed file on the Git page, still open in its editor.
+  if (document.documentElement.dataset) document.documentElement.dataset.barWithout = 'files search audio';
   document.addEventListener('DOMContentLoaded', () => {
     const bar = document.getElementById('activity-bar');
     if (bar) new MutationObserver(() => { reportBar(); openWanted(); }).observe(bar, { childList: true });
