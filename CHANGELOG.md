@@ -9,6 +9,9 @@
   text in the message box. No file is saved, and it takes no Whisper.
 - **Recent Files,** in the activity bar view: the last 50 files you had open in VS Code, newest first, in any folder and with no project needed.
   Click one to open it again.
+- **Claude chats in separate tabs:** a new topic leaves the one you had open in a tab of its own, and *Open in its own tab*, Ctrl- or ⌘-click or
+  middle-click does it for any topic. Several can be answered at once, also side by side; a tab shows when Claude is writing or has a new answer. They
+  are tabs inside API Workbench, and are there again after a restart.
 
 - **Pipelines,** in *Tasks & logs*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
   requests, checks the result of a saved database query, watches a log for errors, waits for a line in it, or starts a task. Each step can stop the
