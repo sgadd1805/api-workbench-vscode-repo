@@ -34,6 +34,9 @@ subagents edited first, that is since the last commit. The list comes from the s
 unless its `cleanupPeriodDays` setting says otherwise. Files changed by a command Claude ran, such as `sed` or a code generator, aren't
 in it, because the sessions don't name them.
 
+**Recent Files,** below that, lists the last 50 files you had in front in VS Code, newest first, from any folder. Each workspace has its own list,
+which is still there after a restart. Click a file to open it again. The × on a row takes it off the list, and **Clear Recent Files** at the top empties it.
+
 **Shift Shift elsewhere in VS Code:** it is left alone there, as keymaps such as IntelliJ's use it. To have it open this search from
 any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiWorkbench.searchEverywhere" }`.
 
@@ -118,6 +121,7 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
 - **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the app's left bar with its own icon drawings. The bridge
   reports what the bar in the page shows, and clicks the icon that was picked. A new icon in the app has to be added to `SECTIONS`; a test
   fails if one is missing.
+- **Recent Files:** `host/recentfiles.js` follows VS Code's tabs and keeps the paths in the workspace's own state.
 - **Edited by Claude:** the app's `main/claudeedits.js` reads Claude Code's session files, on from where it stopped, and `host/editedfiles.js`
   shows the list. Neither needs the backend. The files' format is internal to Claude Code: a new version can change it.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead
