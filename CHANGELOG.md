@@ -2,8 +2,8 @@
 
 ## Next
 
-- **Edited Files,** in the activity bar view: every file with changes you haven't committed, in all the repositories open in VS Code, with no
-  project needed. Click one to see its changes since the last commit.
+- **Edited by Claude,** in the activity bar view: every file Claude Code edited or created in the folders open in VS Code, by session, with no
+  project needed. It keeps up while Claude works. Click a file to see what changed.
 - **Claude chat setup:** *Fill in from Claude Code's settings* takes the AWS profile, region, private Bedrock address and model from Claude Code's
   `settings.json`, for you to look at before you turn the chat on. Keys and tokens in that file are not taken over.
 

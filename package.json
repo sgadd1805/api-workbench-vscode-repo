@@ -94,12 +94,18 @@
         "command": "apiWorkbench.encodeAudioMessage",
         "title": "Save Text as Audio…",
         "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.openClaudeEdit",
+        "title": "Show Changes",
+        "category": "API Workbench"
       }
     ],
     "menus": {
       "commandPalette": [
         { "command": "apiWorkbench.recordAudio", "when": "!apiWorkbench.recording" },
-        { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" }
+        { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" },
+        { "command": "apiWorkbench.openClaudeEdit", "when": "false" }
       ],
       "view/title": [
         { "command": "apiWorkbench.openTools", "when": "view == apiWorkbench.home", "group": "1_windows@1" },
@@ -135,7 +141,7 @@
         },
         {
           "id": "apiWorkbench.edited",
-          "name": "Edited Files",
+          "name": "Edited by Claude",
           "icon": "media/activity.svg",
           "initialSize": 1
         }

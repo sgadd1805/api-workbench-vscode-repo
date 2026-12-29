@@ -131,7 +131,7 @@ function activate(context) {
     },
   });
   subscribe(vscode.window.registerWebviewViewProvider('apiWorkbench.home', sections));
-  // Below it, the files with uncommitted changes.
+  // Below it, the files Claude Code edited or made.
   subscribe(createEditedFiles({ vscode }));
 
   // Which data folder is used is settled when the backend starts: a change needs a reload once it's running.
