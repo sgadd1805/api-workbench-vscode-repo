@@ -27,6 +27,7 @@ vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return {
 // The Edited by Claude view (test/editedfiles.test.js), off screen.
 vscode.EventEmitter = class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} };
 vscode.window.createTreeView = () => ({ visible: false, onDidChangeVisibility: () => ({ dispose() {} }), dispose() {} });
+vscode.workspace.onDidChangeTextDocument = () => ({ dispose() {} });
 vscode.window.tabGroups = { activeTabGroup: {}, onDidChangeTabs: () => ({ dispose() {} }), onDidChangeTabGroups: () => ({ dispose() {} }) }; // Recent Files (test/recentfiles.test.js)
 vscode.workspace.onDidRenameFiles = vscode.workspace.onDidDeleteFiles = () => ({ dispose() {} });
 vscode.workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });

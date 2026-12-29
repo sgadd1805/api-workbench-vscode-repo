@@ -1,0 +1,45 @@
+'use strict';
+// host/schedule.js: a schedule that is due while the app's tab is closed opens the tab, in one window only.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createScheduleWatch, waiting } = require('../host/schedule');
+const { startBackend } = require('../host/backend');
+const { createFakeVscode, memorySecrets } = require('./fake-vscode');
+
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'awv-sched-')), minute = 60000;
+const schedule = (f) => ({ id: 'k', kind: 'task', targetId: 't', on: true, since: 1, every: 'minutes', minutes: 1, from: '', to: '', days: [], missed: 'run', busy: 'skip', ...f });
+
+test('due and taken by nobody: only that waits', async () => {
+  const times = await import('api-workbench/renderer/app/schedules.js'), dir = temp(), due = new Date(2026, 11, 29, 9).getTime();
+  const daily = (f) => schedule({ every: 'day', at: '09:00', ...f }), look = (s, after) => waiting([null, { schedules: [s] }], dir, times, due + after).length;
+  assert.deepEqual([look(daily(), 5000), look(daily(), 40000), look(daily({ on: false }), 40000), look(daily({ since: due + 1 }), 40000)], [0, 1, 0, 0]);
+  assert.deepEqual([look(daily(), 60 * minute), look(daily({ missed: 'skip' }), 60 * minute)], [1, 0]);
+  fs.mkdirSync(path.join(dir, 'k')); const run = (at, state, pid) => fs.writeFileSync(path.join(dir, 'k', `${at}.json`), JSON.stringify({ state, pid }));
+  run(due - 86400000, 'running', process.pid); assert.equal(look(daily(), 40000), 0, 'the last one is still going');
+  run(due - 86400000, 'running', 2 ** 22 + 5); assert.equal(look(daily(), 40000), 1);
+  run(due, 'passed'); assert.equal(look(daily(), 40000), 0);
+});
+
+test('one window opens the tab, and only for the data folder that was used', async () => {
+  const dir = temp(), state = new Map([['api-workbench.scheduleData', { setting: 'desktop', dir }]]), opened = [];
+  const watch = (name, f = {}) => { const w = createScheduleWatch({ state: { get: (k) => state.get(k), update: (k, v) => state.set(k, v) }, setting: () => 'desktop', isOpen: () => false, open: async () => { opened.push(name); }, ...f }); w.dispose(); return w; };
+  assert.equal(await watch('none').look(), false, 'no data yet');
+  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({ db: { projects: [{ schedules: [schedule({ every: 'day', at: '00:00', since: 1 })] }] } }));
+  const now = new Date(); if (now.getHours() === 0 && now.getMinutes() === 0) return; // within the grace period
+  assert.equal(await watch('open', { isOpen: () => true }).look(), false);
+  assert.equal(await watch('other', { setting: () => 'extension' }).look(), false);
+  assert.deepEqual([await watch('a').look(), await watch('b').look(), opened], [true, false, ['a']]);
+});
+
+test('the tab opens without taking the keyboard, and the file comes back in front', async () => {
+  const fake = createFakeVscode(), dir = temp(), backend = await startBackend(fake.vscode, { userDataDir: dir, secrets: memorySecrets(), extensionPath: path.join(__dirname, '..') });
+  fake.answers.editor = { text: 'my file' };
+  const opening = backend.openBehind(); await new Promise((r) => setTimeout(r, 20));
+  assert.equal(fake.panels[0].showOptions.preserveFocus, true); await opening;
+  assert.deepEqual([fake.calls.shown.length, fake.calls.shown[0].doc.getText(), fake.calls.shown[0].opts.preserveFocus], [1, 'my file', true]);
+  await backend.openBehind(); assert.equal(fake.panels.length, 1);
+  await backend.stop();
+});

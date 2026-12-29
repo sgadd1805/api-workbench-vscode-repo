@@ -23,6 +23,9 @@
   requests, checks the result of a saved database query, watches a log for errors, waits for a line in it, or starts a task. Each step can stop the
   pipeline when it fails. A run shows every step's result, time and output; start again from the step that failed, or look at earlier runs. On Windows
   scripts run in Git Bash, which comes with Git for Windows. Databases are only read. Pipelines also work without a project, and in `api-client.json`.
+- **Dashboard,** in *Run*: run tasks and pipelines at the times you choose, see how they went, and put saved queries, flagged log lines, request
+  results and task states in panels, as numbers, tables or charts. Works for each project and without one. Schedules run while VS Code (or the
+  desktop app) is open: with API Workbench's tab closed, one that is due opens the tab behind your file. A run missed meanwhile starts at the next opening.
 - A database that asks for a password when the connection has none now says so, instead of waiting without an end.
 
 ## 0.5.0

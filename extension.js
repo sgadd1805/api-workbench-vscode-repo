@@ -1,7 +1,7 @@
 'use strict';
 // API Workbench for VS Code. The app's own pages and main-process modules (the api-workbench package) run
 // here: pages in webview panels, main modules in the extension host (host/backend.js). The backend starts on
-// the first command, so activating costs nothing until API Workbench is opened.
+// the first command, or when a schedule is due (host/schedule.js), so activating costs next to nothing until then.
 // Data: the desktop app's own folder, shared with it (host/desktop.js), unless apiWorkbench.dataFolder is
 // "extension" or sharing isn't possible; then the extension's global storage.
 const fs = require('fs');
@@ -12,6 +12,7 @@ const { resolveDataFolder } = require('./host/desktop');
 const { createRecorder } = require('./host/recorder');
 const { createAudioMessages } = require('./host/audiomessages');
 const { createSectionsView } = require('./host/sections');
+const { createScheduleWatch } = require('./host/schedule');
 const { createEditedFiles } = require('./host/editedfiles');
 const { createRecentFiles } = require('./host/recentfiles');
 
@@ -22,6 +23,7 @@ let backend = null;
 let starting = null;
 let recorder = null;
 let sections = null;
+let schedules = null;
 
 const dataSetting = () => vscode.workspace.getConfiguration('apiWorkbench').get('dataFolder', 'desktop');
 
@@ -76,12 +78,16 @@ function ensureBackend(context) {
     state: context.globalState,
     extensionPath: context.extensionPath,
     onBar: (icons) => sections.follow(icons),
-  })).then((b) => (backend = b)).catch((err) => {
+  })).then((b) => { backend = b; schedules.started(b.dataDir); return b; }).catch((err) => {
     starting = null;
     if (!err.shown) vscode.window.showErrorMessage(`API Workbench couldn't start: ${err.message}`); // shown: host/electron.js said why
     throw err;
   }));
 }
+
+// Opening a tab takes the keyboard from the file: not in the middle of a sentence, but a schedule can't wait for ever either.
+let typed = 0;
+async function pauseInTyping() { for (const until = Date.now() + 90000; Date.now() - typed < 5000 && Date.now() < until;) await new Promise((r) => { setTimeout(r, 500); }); }
 
 // The view's Audio icon. The app's Audio page needs the microphone, which VS Code gives no webview: the extension's own commands.
 async function pickAudio() {
@@ -136,6 +142,12 @@ function activate(context) {
   subscribe(createEditedFiles({ vscode }));
   // And the files last open in VS Code.
   subscribe(createRecentFiles({ vscode, state: context.workspaceState }));
+
+  // Schedules run as long as VS Code is open, also with the app's tab closed.
+  schedules = createScheduleWatch({ state: context.globalState, setting: dataSetting, isOpen: () => !!backend?.windows.main && !backend.windows.main.isDestroyed(),
+    open: async () => { const b = await ensureBackend(context); await pauseInTyping(); await b.openBehind(); } });
+  subscribe(schedules);
+  subscribe(vscode.workspace.onDidChangeTextDocument(() => { typed = Date.now(); }));
 
   // Which data folder is used is settled when the backend starts: a change needs a reload once it's running.
   subscribe(vscode.workspace.onDidChangeConfiguration((e) => {
