@@ -8,6 +8,12 @@
 - **Encoded messages in Claude chat:** the same button takes a message that another computer plays with **Play Text as Sound**, and puts the decoded
   text in the message box. No file is saved, and it takes no Whisper.
 
+- **Pipelines,** in *Tasks & logs*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
+  requests, checks the result of a saved database query, watches a log for errors, waits for a line in it, or starts a task. Each step can stop the
+  pipeline when it fails. A run shows every step's result, time and output; start again from the step that failed, or look at earlier runs. On Windows
+  scripts run in Git Bash, which comes with Git for Windows. Databases are only read. Pipelines also work without a project, and in `api-client.json`.
+- A database that asks for a password when the connection has none now says so, instead of waiting without an end.
+
 ## 0.5.0
 
 - **Claude chat without a private address:** the private Bedrock address is optional now. Left empty, Claude is reached at Amazon's public address
