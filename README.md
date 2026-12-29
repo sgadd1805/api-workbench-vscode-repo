@@ -23,6 +23,11 @@ Database and the rest, with the same icons. Picking one opens it in the app's ta
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
 
+**Dashboard** runs tasks and pipelines at the times you choose, and shows your data in panels: saved queries as numbers, tables or charts, flagged log
+lines, request results and task states. Schedules run only while VS Code or the desktop app is open. With API Workbench's tab closed, one that is due
+opens the tab behind the file you are editing, because the app's page is what runs it. It waits for a
+pause in your typing first; click in the file to type on. With several windows open, only one of them runs it.
+
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
 changes again the tick clears, and you see only what's new since then. Tag stories and branches to epics of your own to follow several together.

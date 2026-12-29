@@ -12,12 +12,12 @@ const { guardDesktopMcp } = require('./sync');
 
 const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
   'projectfiles', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
-  'dbsnapshots', 'runs', 'timeline', 'tasks', 'pipelines', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws', 'chat', 'sessions',
+  'dbsnapshots', 'runs', 'timeline', 'tasks', 'pipelines', 'schedules', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws', 'chat', 'sessions',
   'otel', 'backup', 'timings', 'mcp', 'audio', 'dictate'];
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
 //            cipher (host/desktop.js's, when userDataDir is the desktop app's folder), onBar (host/panels.js) }
-// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openSection(id), openSearch(), invoke(channel, ...args), stop() }
+// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openBehind(), openSection(id), openSearch(), invoke(channel, ...args), stop() }
 async function startBackend(vscode, { userDataDir, secrets, state = null, extensionPath, cipher = null, onBar }) {
   fs.mkdirSync(userDataDir, { recursive: true, mode: 0o700 });
   const shared = !!cipher;
@@ -35,6 +35,16 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const { windows, alive } = winMod;
 
   const openMain = () => { if (alive(windows.main)) windows.main.focus(); else winMod.openMainWindow(); return windows.main; };
+  // Its tab opened by itself, for a schedule (host/schedule.js): the file that was being edited stays in front.
+  const openBehind = async () => {
+    if (alive(windows.main)) return;
+    const editor = vscode.window.activeTextEditor;
+    panels.quietly(() => winMod.openMainWindow());
+    // VS Code has no way to open a tab behind another: it loads one once it was in front, and goes on with it when it no longer is.
+    // Which had the keyboard, the file or a terminal, can't be known, so it isn't given back: what is typed next must not go to the wrong one.
+    await new Promise((r) => { setTimeout(r, 250); });
+    if (editor && alive(windows.main) && windows.main.isVisible()) await vscode.window.showTextDocument(editor.document, { viewColumn: editor.viewColumn, preserveFocus: true, selection: editor.selection });
+  };
   // A section of the app's left bar, by its icon's id (host/sections.js). Picking the open one again closes it, as in the app.
   const openSection = (id) => {
     const toggle = !!alive(windows.main) && windows.main.isVisible();
@@ -46,7 +56,7 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const invoke = (channel, ...args) => ipc.invoke({ sender: windows.main?.webContents, senderFrame: { url: '' } }, channel, args);
   // → a promise: the last save is on disk
   const stop = () => { terminal.dispose(); return mcp ? mcp.around(quit) : quit(); };
-  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openSection, openSearch, invoke, stop };
+  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openBehind, openSection, openSearch, invoke, stop };
 }
 
 module.exports = { startBackend };

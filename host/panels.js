@@ -96,12 +96,13 @@ function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false }
 
 // options: { vscode, ipc (host/ipc.js), extensionPath, onBar(icons | null): what the main page's left bar shows, null once it's closed,
 //            onSearch(): Shift Shift in a page other than the main one }
-// → { create(browserWindowOptions), all() }
+// → { create(browserWindowOptions), all(), quietly(fn): what fn opens doesn't take the focus }
 function createPanels({ vscode, ipc, extensionPath, onBar = () => {}, onSearch = () => {} }) {
   const bridgeFile = path.join(extensionPath, 'webview', 'bridge.js');
   const channels = preloadChannels();
   const open = new Set();
   let nextId = 1;
+  let quiet = false; // a tab opened now leaves the keyboard where it is
 
   class WebContents extends EventEmitter {
     constructor(win) { super(); this.win = win; this.id = nextId++; }
@@ -135,7 +136,7 @@ function createPanels({ vscode, ipc, extensionPath, onBar = () => {}, onSearch =
       const qs = query ? new URLSearchParams(query).toString() : '';
       if (!this.panel) {
         this.panel = vscode.window.createWebviewPanel('apiWorkbench', this.options.title || 'API Workbench',
-          { viewColumn: this.file === 'index.html' ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside, preserveFocus: false },
+          { viewColumn: this.file === 'index.html' ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside, preserveFocus: quiet },
           { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [UPSTREAM, ...PACKAGE_DIRS].map((d) => vscode.Uri.file(d)).concat(vscode.Uri.file(path.dirname(bridgeFile))) });
         this.panel.iconPath = vscode.Uri.file(path.join(UPSTREAM, 'assets', 'icon.png'));
         this.panel.webview.onDidReceiveMessage((m) => this.receive(m));
@@ -200,7 +201,7 @@ function createPanels({ vscode, ipc, extensionPath, onBar = () => {}, onSearch =
     isVisible() { return !!this.panel?.visible; }
   }
 
-  return { create: (options) => new AppWindow(options), all: () => [...open] };
+  return { create: (options) => new AppWindow(options), all: () => [...open], quietly: (fn) => { quiet = true; try { return fn(); } finally { quiet = false; } } };
 }
 
 module.exports = { createPanels, pageHtml, pack, preloadChannels, UPSTREAM };

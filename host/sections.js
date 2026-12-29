@@ -8,7 +8,7 @@ const { UPSTREAM } = require('./panels');
 
 // The app's icons (ICONS in its renderer/app/views/activity.js, plus Settings below them): id, name, and the name of its
 // drawing in renderer/shared/icons.js. A test checks this against the app.
-const SECTIONS = [['requests', 'Requests', 'requests'], ['files', 'Files', 'files'], ['search', 'Search in files', 'search'],
+const SECTIONS = [['requests', 'Requests', 'requests'], ['dashboard', 'Dashboard', 'dashboard'], ['files', 'Files', 'files'], ['search', 'Search in files', 'search'],
   ['git', 'Source control', 'git'], ['branches', 'Compare branches', 'branches'], ['stories', 'Story changes', 'layers'], ['gitlab', 'GitLab', 'gitlab'], ['rally', 'Rally', 'rally'],
   ['database', 'Database', 'database'], ['run', 'Tasks and logs', 'run'], ['commands', 'Project commands', 'commands'], ['todos', 'To-do list', 'todos'],
   ['swagger', 'Swagger viewer', 'book'], ['aws', 'AWS Batch', 'cloud'], ['cloudwatch', 'CloudWatch logs', 'cloudlogs'], ['claude', 'Claude chat', 'chat'],
@@ -18,7 +18,7 @@ const SETTINGS = { id: 'settings', title: 'Settings', icon: 'gear' };
 const byId = new Map([...SECTIONS, SETTINGS].map((s) => [s.id, s]));
 const REMEMBERED = 'api-workbench.barIcons'; // the ids the bar had last time, in order
 const KNOWN = 'api-workbench.barKnown'; // every id there was then: an icon that came with an update isn't a hidden one
-const LATER = ['stories', 'aws', 'cloudwatch', 'claude']; // came with KNOWN or after it, so state without it doesn't know them
+const LATER = ['dashboard', 'stories', 'aws', 'cloudwatch', 'claude']; // came with KNOWN or after it, so state without it doesn't know them
 
 // The bar as it was last time, with the icons that came since after the one they follow by default.
 function remembered(state) {

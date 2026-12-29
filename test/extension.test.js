@@ -27,6 +27,7 @@ vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return {
 // The Edited by Claude view (test/editedfiles.test.js), off screen.
 vscode.EventEmitter = class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} };
 vscode.window.createTreeView = () => ({ visible: false, onDidChangeVisibility: () => ({ dispose() {} }), dispose() {} });
+vscode.workspace.onDidChangeTextDocument = () => ({ dispose() {} });
 vscode.workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
 vscode.workspace.registerTextDocumentContentProvider = () => ({ dispose() {} });
 vscode.workspace.onDidChangeConfiguration = (fn) => { configListener = fn; return { dispose() {} }; };
@@ -115,7 +116,7 @@ const until = async (ok) => { for (let i = 0; i < 500 && !ok(); i++) await new P
 test('the activity bar view: a pick opens the section in the app\'s tab, and the view follows the app\'s bar and remembers its icons', async () => {
   config.dataFolder = 'extension';
   const state = new Map(), extension = start(state), view = showView(), before = fake.panels.length;
-  assert.deepEqual([view.items().length, view.items()[0].id, view.items().at(-1).id], [21, 'requests', 'settings']);
+  assert.deepEqual([view.items().length, view.items()[0].id, view.items().at(-1).id], [22, 'requests', 'settings']);
   view.pick('database');
   await until(() => fake.panels.length > before);
   const main = fake.panels.at(-1);
