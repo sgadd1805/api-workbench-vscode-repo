@@ -123,6 +123,19 @@ test('events: a task streams its log to the page that started it', async () => {
   assert.match(seen(), /hello-from-host/);
 });
 
+test('pipelines: a script step runs and ends, and a run is kept and read back', { skip: process.platform === 'win32' }, async () => {
+  fs.writeFileSync(path.join(dataDir, 'step.sh'), 'echo "got $1"\n'); main.posted.length = 0;
+  assert.equal((await fake.invoke(main, 'pipeline-shells')).value.ok, true);
+  const r = await fake.invoke(main, 'pipeline-step-start', { id: 'step-1', name: 'Step', kind: 'script', file: 'step.sh', args: '{{v}}', vars: { v: 'a $(b)' }, base: dataDir, cwd: '' });
+  assert.equal(r.value.ok, true, JSON.stringify(r));
+  const seen = () => JSON.stringify(main.posted.filter((m) => m.type === 'event')), until = Date.now() + 5000;
+  while (!/exited with code 0/.test(seen()) && Date.now() < until) await new Promise((res) => setTimeout(res, 20));
+  assert.match(seen(), /got a \$\(b\)/);
+  const run = { id: 'r1', pipelineId: 'p1', name: 'P', startedAt: 1, endedAt: 2, state: 'passed', steps: [{ id: 's', kind: 'script', name: 'Step', state: 'passed', message: null, ms: null, lines: [] }] };
+  assert.equal((await fake.invoke(main, 'pipeline-run-save', run)).value.ok, true);
+  assert.equal((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r1' })).value.run.steps[0].name, 'Step');
+});
+
 test('the packages of the file editor and terminal load from where npm put them, allowed by the policy', () => {
   const html = main.webview.html;
   const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1];

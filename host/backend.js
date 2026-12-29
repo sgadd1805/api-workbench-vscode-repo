@@ -12,7 +12,7 @@ const { guardDesktopMcp } = require('./sync');
 
 const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
   'projectfiles', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
-  'dbsnapshots', 'runs', 'timeline', 'tasks', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws', 'chat', 'sessions',
+  'dbsnapshots', 'runs', 'timeline', 'tasks', 'pipelines', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws', 'chat', 'sessions',
   'otel', 'backup', 'timings', 'mcp', 'audio', 'dictate'];
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
