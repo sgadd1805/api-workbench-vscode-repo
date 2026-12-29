@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Speak to Claude chat:** the microphone button beside the message listens until you press Done, and the Whisper installed on your computer writes
+  down what you said, to look at before you send it. No file is saved: the sound is only in memory. It needs ffmpeg (or sox) like Record Audio;
+  choose your Whisper under *Chat settings*.
 - **Record Audio** shows a live wave of the sound next to the time in the status bar, so you see that the microphone hears you.
 
 ## 0.4.0

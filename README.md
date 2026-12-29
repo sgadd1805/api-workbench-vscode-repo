@@ -44,7 +44,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
 | `apiWorkbench.dataFolder` | `desktop` | `desktop` shares the desktop app's data folder: projects, history, accounts and settings, secrets included. `extension` keeps the extension's own. Takes effect after a window reload. |
 | `apiWorkbench.theme` | `vscode` | `vscode` uses VS Code's color theme and fonts, and changes with them. `app` uses the app's own look (its Settings → Theme). Takes effect the next time a tab is opened. |
 | `apiWorkbench.openLinksIn` | `vscode` | Where web pages the app opens are shown: a VS Code tab (Simple Browser) or your default `browser`. |
-| `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** uses; empty for the system default. |
+| `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** and speaking to the Claude chat use; empty for the system default. |
 | `apiWorkbench.audioMessageBaud` | `100` | Speed of **Play Text as Sound** and **Save Text as Audio** (50, 100, 200 or 400 bits per second); **Decode** tries it first, then the others. |
 
 ## Privacy: what the extension uses
@@ -53,7 +53,8 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   accounts and settings. To open the secrets in them, VS Code asks the system for the desktop app's key once: on
   macOS a Keychain prompt for "api-workbench Safe Storage" (choose **Allow**, not **Always Allow**). The key is
   then kept in VS Code's secret storage. Set the setting to `extension` to keep separate data and never ask.
-- **The microphone**, only while **Record Audio** is recording, through ffmpeg or sox; the system asks first.
+- **The microphone**, only while **Record Audio** is recording or the Claude chat is listening (its microphone button), through ffmpeg or sox; the system asks first.
+  What you say to the Claude chat is written down by the Whisper on your computer. It is kept in memory only, never in a file, and Claude gets only the text you send.
 - **The speakers**, only while **Play Text as Sound** plays.
 - **The network**: the requests you send, to the hosts you choose. Servers it can run (mock server, proxy,
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you

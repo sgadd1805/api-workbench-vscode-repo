@@ -189,7 +189,7 @@
         "apiWorkbench.recordingDevice": {
           "type": "string",
           "default": "",
-          "markdownDescription": "The microphone **Record Audio** uses. Empty: the system's default (on Windows, the first one ffmpeg lists). With ffmpeg: on macOS a name or number from `ffmpeg -f avfoundation -list_devices true -i \"\"`, on Linux a PulseAudio source, on Windows a name from `ffmpeg -list_devices true -f dshow -i dummy`. With sox: its `AUDIODEV`."
+          "markdownDescription": "The microphone **Record Audio** and speaking to the Claude chat use. Empty: the system's default (on Windows, the first one ffmpeg lists). With ffmpeg: on macOS a name or number from `ffmpeg -f avfoundation -list_devices true -i \"\"`, on Linux a PulseAudio source, on Windows a name from `ffmpeg -list_devices true -f dshow -i dummy`. With sox: its `AUDIODEV`."
         }
       }
     }
@@ -199,7 +199,7 @@
     "package": "vsce package --readme-path MARKETPLACE.md"
   },
   "dependencies": {
-    "api-workbench": "github:sgadd1805/api_workbench#98ac8493cf8dea6136420a9327784bd721a64e28"
+    "api-workbench": "github:sgadd1805/api_workbench#fddef0efcdaed5f15232c6c428edfec49402edb3"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"

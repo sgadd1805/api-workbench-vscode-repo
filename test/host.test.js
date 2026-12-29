@@ -162,6 +162,19 @@ test('what is about the desktop app\'s own window is answered: menu bar, full sc
   for (const op of ['finish', 'arm', 'list']) assert.match((await fake.invoke(main, `meeting-${op}`, {})).value.error, /only.*in the desktop app/);
 });
 
+test('speaking to the Claude chat: ffmpeg listens, a Whisper on this computer writes it down', { skip: process.platform === 'win32' }, async (t) => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-bin-')), PATH = process.env.PATH; let posted = 0;
+  // A second of a loud square wave, then it waits for q
+  fs.writeFileSync(path.join(bin, 'ffmpeg'), `#!${process.execPath}\nconst b = Buffer.alloc(32000); for (let i = 0; i < 16000; i++) b.writeInt16LE(i % 40 < 20 ? 9000 : -9000, i * 2); process.stdout.write(b); process.stdin.on('data', () => process.exit(0));\nrequire('fs').writeFileSync(${JSON.stringify(path.join(bin, 'args'))}, process.argv.join(' '));`, { mode: 0o755 });
+  const whisper = http.createServer((req, res) => { req.on('data', (d) => { posted += d.length; }); req.on('end', () => res.end('{"segments":[{"start":0,"end":1,"text":"Hello"}]}')); });
+  await new Promise((r) => whisper.listen(0, '127.0.0.1', r)); process.env.PATH = `${bin}:${PATH}`;
+  t.after(() => { process.env.PATH = PATH; whisper.close(); fs.rmSync(bin, { recursive: true, force: true }); });
+  assert.deepEqual((await fake.invoke(main, 'dictate-start', {})).value, { ok: true });
+  assert.deepEqual((await fake.invoke(main, 'dictate-hear', { settings: { kind: 'server', url: `127.0.0.1:${whisper.address().port}` } })).value, { ok: true, text: 'Hello' });
+  assert.ok(posted > 32000); assert.match(fs.readFileSync(path.join(bin, 'args'), 'utf8'), /pipe:1$/);
+  assert.match((await fake.invoke(main, 'dictate-listen', {})).error, /Refused/);
+});
+
 test('Tools and log windows open beside, with their own (stricter) policy and the page query', async () => {
   await fake.invoke(main, 'open-tools-window');
   const tools = fake.panels.at(-1);
