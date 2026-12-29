@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Speak to Claude chat:** the microphone button beside the message listens until you press Done, and the Whisper installed on your computer writes
+  down what you said, to look at before you send it. No file is saved: the sound is only in memory. It needs ffmpeg (or sox) like Record Audio;
+  choose your Whisper under *Chat settings*.
+
 ## 0.5.0
 
 - **Claude chat without a private address:** the private Bedrock address is optional now. Left empty, Claude is reached at Amazon's public address

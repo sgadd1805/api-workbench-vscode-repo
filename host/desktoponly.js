@@ -8,7 +8,7 @@ const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
 
 const NO_MEETINGS = 'Meetings can only be recorded, played and written down in the desktop app: VS Code doesn\'t give extensions the microphone or the computer\'s sound.';
 // preload.js puts these channels' names together from 'meeting-' and one of these.
-const MEETING = ['arm', 'start', 'disarm', 'write', 'finish', 'list', 'rename', 'remove', 'read', 'reveal', 'export', 'whispercheck',
+const MEETING = ['arm', 'start', 'disarm', 'write', 'finish', 'list', 'rename', 'remove', 'read', 'reveal', 'export',
   'textbegin', 'textpart', 'textsound', 'textwrite', 'textend', 'textread'];
 const MEETING_CHANNELS = MEETING.map((op) => `meeting-${op}`);
 const UPDATE_CHANNELS = ['state', 'check', 'automatic', 'restart', 'releases'].map((op) => `update-${op}`);
@@ -19,6 +19,8 @@ function register(ipc, vscode, { main }) {
   ipc.handle('menu-set', () => true); // VS Code has its own menus; the app's commands are in its ⌘K palette
   ipc.handle('window-do', (_e, what) => { if (what === 'close') main()?.close(); return false; }); // → is it full screen
   ipc.handle('app-root', () => UPSTREAM);
+  // Speaking to the Claude chat: the desktop app's page listens itself. A webview can't, so ffmpeg or sox does (main/dictate.js), as for Record Audio.
+  ipc.wrap('dictate-start', () => (e) => ipc.invoke(e, 'dictate-listen', [{ device: String(vscode.workspace.getConfiguration('apiWorkbench').get('recordingDevice', '') || '') }]));
   for (const channel of UPDATE_CHANNELS) ipc.handle(channel, () => null); // null: no updater here
   for (const channel of MEETING_CHANNELS) ipc.handle(channel, () => ({ ok: false, error: NO_MEETINGS }));
 }
