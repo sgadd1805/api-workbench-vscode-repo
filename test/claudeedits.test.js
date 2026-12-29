@@ -1,11 +1,11 @@
 'use strict';
-// host/claudeedits.js on session files as Claude Code 2.1.358 writes them, and host/editedfiles.js, the view that lists them.
+// The app's main/claudeedits.js on session files as Claude Code 2.1.358 writes them, and host/editedfiles.js, the view that lists them.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createClaudeEdits, isIn } = require('../host/claudeedits');
+const { createClaudeEdits, isIn } = require('api-workbench/main/claudeedits');
 const { createEditedFiles } = require('../host/editedfiles');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aw-claude-'));

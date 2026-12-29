@@ -2,6 +2,10 @@
 
 ## Next
 
+- **Story changes,** a new section: what changed for each story or branch, and how much of it you have read. Database, security and logic files
+  come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it changes again the tick clears, and
+  only what's new since then is shown. Files that Claude Code edited say so, with the session. Make **epics** and tag stories and branches to
+  them; a story's parent in Rally is offered. Rally and your repository are only read.
 - **Liquibase** reads Groovy changelogs too, next to XML, YAML, JSON and SQL. The files are never run: changes made by a loop, a condition or your
   own code aren't listed, and a note names the lines.
 - **Edited by Claude,** in the activity bar view: every file Claude Code edited or created in the folders open in VS Code, by session, with no
