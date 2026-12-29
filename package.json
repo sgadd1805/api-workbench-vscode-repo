@@ -32,7 +32,7 @@
     "openapi"
   ],
   "main": "extension.js",
-  "activationEvents": [],
+  "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
       {
@@ -99,19 +99,42 @@
         "command": "apiWorkbench.openClaudeEdit",
         "title": "Show Changes",
         "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.openRecentFile",
+        "title": "Open",
+        "category": "API Workbench"
+      },
+      {
+        "command": "apiWorkbench.forgetRecentFile",
+        "title": "Remove from Recent Files",
+        "category": "API Workbench",
+        "icon": "$(close)"
+      },
+      {
+        "command": "apiWorkbench.clearRecentFiles",
+        "title": "Clear Recent Files",
+        "category": "API Workbench",
+        "icon": "$(clear-all)"
       }
     ],
     "menus": {
       "commandPalette": [
         { "command": "apiWorkbench.recordAudio", "when": "!apiWorkbench.recording" },
         { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" },
-        { "command": "apiWorkbench.openClaudeEdit", "when": "false" }
+        { "command": "apiWorkbench.openClaudeEdit", "when": "false" },
+        { "command": "apiWorkbench.openRecentFile", "when": "false" },
+        { "command": "apiWorkbench.forgetRecentFile", "when": "false" }
       ],
       "view/title": [
         { "command": "apiWorkbench.openTools", "when": "view == apiWorkbench.home", "group": "1_windows@1" },
         { "command": "apiWorkbench.openNotes", "when": "view == apiWorkbench.home", "group": "1_windows@2" },
         { "command": "apiWorkbench.showDataFolder", "when": "view == apiWorkbench.home", "group": "2_settings@1" },
-        { "command": "apiWorkbench.openSettings", "when": "view == apiWorkbench.home", "group": "2_settings@2" }
+        { "command": "apiWorkbench.openSettings", "when": "view == apiWorkbench.home", "group": "2_settings@2" },
+        { "command": "apiWorkbench.clearRecentFiles", "when": "view == apiWorkbench.recent", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "apiWorkbench.forgetRecentFile", "when": "view == apiWorkbench.recent && viewItem == recentFile", "group": "inline" }
       ],
       "explorer/context": [
         { "command": "apiWorkbench.decodeAudioMessage", "when": "resourceExtname == .wav", "group": "apiWorkbench" }
@@ -142,6 +165,12 @@
         {
           "id": "apiWorkbench.edited",
           "name": "Edited by Claude",
+          "icon": "media/activity.svg",
+          "initialSize": 1
+        },
+        {
+          "id": "apiWorkbench.recent",
+          "name": "Recent Files",
           "icon": "media/activity.svg",
           "initialSize": 1
         }

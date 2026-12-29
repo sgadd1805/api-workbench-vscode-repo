@@ -27,6 +27,8 @@ vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return {
 // The Edited by Claude view (test/editedfiles.test.js), off screen.
 vscode.EventEmitter = class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} };
 vscode.window.createTreeView = () => ({ visible: false, onDidChangeVisibility: () => ({ dispose() {} }), dispose() {} });
+vscode.window.tabGroups = { activeTabGroup: {}, onDidChangeTabs: () => ({ dispose() {} }), onDidChangeTabGroups: () => ({ dispose() {} }) }; // Recent Files (test/recentfiles.test.js)
+vscode.workspace.onDidRenameFiles = vscode.workspace.onDidDeleteFiles = () => ({ dispose() {} });
 vscode.workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
 vscode.workspace.registerTextDocumentContentProvider = () => ({ dispose() {} });
 vscode.workspace.onDidChangeConfiguration = (fn) => { configListener = fn; return { dispose() {} }; };
@@ -42,6 +44,7 @@ function start(state = new Map(), secrets = memorySecrets()) {
   context = {
     subscriptions: [], secrets, extensionPath: path.join(__dirname, '..'),
     globalStorageUri: { fsPath: fs.mkdtempSync(path.join(tmp, 'own-')) },
+    workspaceState: { get: () => undefined, update: async () => {} },
     globalState: { get: (k) => state.get(k), update: async (k, v) => { state.set(k, v); } },
   };
   fs.chmodSync(context.globalStorageUri.fsPath, 0o755); // as VS Code makes it

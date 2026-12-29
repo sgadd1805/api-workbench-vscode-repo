@@ -7,6 +7,8 @@
   choose your Whisper under *Chat settings*.
 - **Encoded messages in Claude chat:** the same button takes a message that another computer plays with **Play Text as Sound**, and puts the decoded
   text in the message box. No file is saved, and it takes no Whisper.
+- **Recent Files,** in the activity bar view: the last 50 files you had open in VS Code, newest first, in any folder and with no project needed.
+  Click one to open it again.
 
 ## 0.5.0
 
