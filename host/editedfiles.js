@@ -1,10 +1,10 @@
 'use strict';
-// The activity bar's Edited by Claude view: the files Claude Code changed or made, by session (host/claudeedits.js reads them).
+// The activity bar's Edited by Claude view: the files Claude Code changed or made, by session (the app's main/claudeedits.js reads them).
 // It shows the sessions of the folders open in VS Code, whichever project API Workbench is in, and needs no backend. Picking a
 // file shows what changed since before that session first touched it.
 const fs = require('fs');
 const path = require('path');
-const { createClaudeEdits, isIn } = require('./claudeedits');
+const { createClaudeEdits, isIn } = require('api-workbench/main/claudeedits');
 
 const SCHEME = 'api-workbench-before', EVERY_MS = 2000, OPEN = 'apiWorkbench.openClaudeEdit';
 const plural = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;

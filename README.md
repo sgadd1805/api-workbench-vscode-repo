@@ -23,6 +23,10 @@ Database and the rest, with the same icons. Picking one opens it in the app's ta
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden icons, counts and which section is open.
 
+**Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
+story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
+changes again the tick clears, and you see only what's new since then. Tag stories and branches to epics of your own to follow several together.
+
 Below the sections, **Edited by Claude** lists every file Claude Code edited or created, under the session that did it, newest first,
 and keeps up while Claude works. It shows the sessions started in the folders open in VS Code (all of them when no folder is open) and
 needs no project. Click a file to see what changed since before Claude first edited it in that session. For a file one of Claude's
@@ -112,8 +116,8 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
 - **The activity bar view:** `host/sections.js` and `webview/sections.js` draw the app's left bar with its own icon drawings. The bridge
   reports what the bar in the page shows, and clicks the icon that was picked. A new icon in the app has to be added to `SECTIONS`; a test
   fails if one is missing.
-- **Edited by Claude:** `host/claudeedits.js` reads Claude Code's session files, on from where it stopped, and `host/editedfiles.js` shows the
-  list. Neither needs the backend. The files' format is internal to Claude Code: a new version can change it.
+- **Edited by Claude:** the app's `main/claudeedits.js` reads Claude Code's session files, on from where it stopped, and `host/editedfiles.js`
+  shows the list. Neither needs the backend. The files' format is internal to Claude Code: a new version can change it.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead
   of Electron's `ipcMain` (`host/backend.js`). Requests, gRPC, WebSockets, git, tasks, logs, the mock server,
   the proxy, OpenTelemetry and MCP all run from there.
