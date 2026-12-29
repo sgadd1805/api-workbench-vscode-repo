@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Claude chat without a private address:** the private Bedrock address is optional now. Left empty, Claude is reached at Amazon's public address
+  for your region, over the internet, still in your own AWS account and never at Anthropic. The setup and the line under each question say so.
+  With a private address filled in, the app uses only that, as before.
+- **Claude chat where a company inspects web traffic:** give the setup your company's certificate file. *Fill in from Claude Code's settings* takes
+  it over from `NODE_EXTRA_CA_CERTS`. The connection check says when your company can read the traffic.
 - **Record Audio** shows a live wave of the sound next to the time in the status bar, so you see that the microphone hears you.
 
 ## 0.4.0
