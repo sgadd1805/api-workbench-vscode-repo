@@ -8,7 +8,7 @@ const os = require('os');
 const path = require('path');
 const { EventEmitter } = require('events');
 const { createFakeVscode } = require('./fake-vscode');
-const { createRecorder, findExecutable, findTool, recordArgs, parseDshowAudio, CONTEXT_KEY } = require('../host/recorder');
+const { createRecorder, findExecutable, findTool, recordArgs, parseDshowAudio, waveText, CONTEXT_KEY } = require('../host/recorder');
 
 // Recordings a test left running: stopped after it, so no status bar timer keeps the test process alive.
 const running = [];
@@ -29,6 +29,7 @@ function fakeSpawn() {
   const spawn = (file, args, options) => {
     const child = new EventEmitter();
     child.stderr = new EventEmitter();
+    child.stdout = new EventEmitter();
     child.stdin = Object.assign(new EventEmitter(), { written: [], end(d) { this.written.push(d); } });
     child.killed = [];
     child.kill = (sig) => { child.killed.push(sig); };
@@ -80,13 +81,14 @@ test('findTool prefers ffmpeg, falls back to rec, and never uses rec on Windows'
 test('recordArgs: the default microphone, or the one set, on each platform', () => {
   const ff = (platform, device) => recordArgs({ tool: 'ffmpeg', platform, device, out: 'o.wav' }).args;
   assert.deepEqual(ff('darwin'), ['-hide_banner', '-loglevel', 'error', '-nostats', '-y', '-f', 'avfoundation', '-i', ':default',
+    '-ac', '1', '-ar', '16000', '-f', 's16le', '-flush_packets', '1', 'pipe:1', // the wave's
     '-ac', '1', '-ar', '48000', '-c:a', 'pcm_s16le', 'o.wav'], 'mono 48 kHz 16-bit: what Decode Audio Message reads');
-  assert.deepEqual(recordArgs({ tool: 'ffmpeg', platform: 'darwin', out: 'o.m4a' }).args.slice(9), ['-ac', '1', '-ar', '48000', 'o.m4a'], 'other formats: ffmpeg\'s codec for them');
+  assert.deepEqual(recordArgs({ tool: 'ffmpeg', platform: 'darwin', out: 'o.m4a' }).args.slice(18), ['-ac', '1', '-ar', '48000', 'o.m4a'], 'other formats: ffmpeg\'s codec for them');
   assert.deepEqual(ff('darwin', 'MacBook Air Microphone').slice(5, 9), ['-f', 'avfoundation', '-i', ':MacBook Air Microphone']);
   assert.deepEqual(ff('linux').slice(5, 9), ['-f', 'pulse', '-i', 'default']);
   assert.deepEqual(ff('win32', 'Microphone (USB)').slice(5, 9), ['-f', 'dshow', '-i', 'audio=Microphone (USB)']);
   const rec = recordArgs({ tool: 'rec', platform: 'linux', device: 'hw:1', out: 'o.wav', env: { PATH: '/bin' } });
-  assert.deepEqual(rec, { args: ['-q', '-c', '1', '-r', '48000', '-b', '16', 'o.wav'], env: { PATH: '/bin', AUDIODEV: 'hw:1' } });
+  assert.deepEqual(rec, { args: ['-q', '-c', '1', '-r', '48000', '-b', '16', 'o.wav'], env: { PULSE_LATENCY_MSEC: '80', PATH: '/bin', AUDIODEV: 'hw:1' } });
   assert.equal(recordArgs({ tool: 'rec', platform: 'linux', out: 'o.wav', env: { PATH: '/bin' } }).env.AUDIODEV, undefined);
 });
 
@@ -113,7 +115,7 @@ test('a recording: ffmpeg into the chosen file, a status bar timer that stops it
   const child = spawned[0];
   assert.equal(child.file, '/opt/homebrew/bin/ffmpeg');
   assert.equal(child.out, path.join(dir, 'take.wav'));
-  assert.deepEqual(child.options.stdio, ['pipe', 'ignore', 'pipe']);
+  assert.deepEqual(child.options.stdio, ['pipe', 'pipe', 'pipe']);
   assert.match(fake.calls.lastSave.defaultUri.fsPath, /recording-\d{4}-\d\d-\d\d-\d{6}\.wav$/);
   assert.deepEqual(fake.calls.lastSave.filters, { 'WAV audio': ['wav'] });
 
@@ -181,6 +183,28 @@ test('the status bar shows the time recorded', async (t) => {
   await recorder.start();
   t.mock.timers.tick(65000);
   assert.equal(fake.calls.statusItems[0].text, '$(record) 1:05');
+});
+
+test('the status bar shows a wave of the sound: from ffmpeg\'s stdout, and from the WAV that sox is writing', async () => {
+  const samples = (n, v) => { const b = Buffer.alloc(n * 2); for (let i = 0; i < n; i++) b.writeInt16LE(i % 2 ? -v : v, i * 2); return b; };
+  assert.equal(waveText([0, 0.02, 0.25, 1]), '▁▁▁▁▁▁▁▁▁▂▅█');
+  assert.equal(waveText(Array(40).fill(1)), '█'.repeat(12), 'only the newest');
+
+  const { fake, spawned, recorder } = setup();
+  await recorder.start();
+  const item = fake.calls.statusItems[0], sound = Buffer.concat([samples(1280, 8192), samples(1280, 32767)]); // 80 ms each at 16 kHz
+  for (let at = 0; at < sound.length; at += 333) spawned[0].stdout.emit('data', sound.subarray(at, at + 333)); // pieces that cut samples in two
+  assert.equal(item.text, '$(record) 0:00 ▁▁▁▁▁▁▁▁▁▁▅█');
+  assert.equal(item.accessibilityInformation.label, 'Recording audio. Click to stop.', 'not read out as it changes');
+  recorder.stop();
+  spawned[0].stdout.emit('data', sound);
+  assert.match(item.text, /Saving/, 'nothing after Stop');
+
+  const sox = setup({ platform: 'linux', tool: { name: 'rec', file: '/usr/bin/rec' } });
+  await sox.recorder.start();
+  fs.writeFileSync(sox.spawned[0].out, Buffer.concat([Buffer.alloc(44, 255), samples(7680, 8192)])); // a header, then 160 ms at 48 kHz
+  for (let i = 0; i < 400 && !/▅▅$/.test(sox.fake.calls.statusItems[0].text); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.match(sox.fake.calls.statusItems[0].text, /▁▅▅$/);
 });
 
 test('a tool that fails at once: its error, and on macOS where to allow the microphone', async () => {
