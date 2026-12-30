@@ -82,7 +82,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
 - **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there.
-- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, why a Batch job failed, setting up the app by asking) runs on Amazon Bedrock in your company's own AWS
+- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, why a Batch job failed, setting up the app by asking, running your tasks and pipelines by name or tag) runs on Amazon Bedrock in your company's own AWS
   account, never at Anthropic, and is off until you set it up on its page. With a private address filled in (AWS PrivateLink, reached
   through your network or VPN) it uses only that. Without one, what you ask about goes over the internet, encrypted, to Amazon's public address.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.

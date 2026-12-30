@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
+  ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
+  button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
+  setting *Allow running tasks and pipelines*, which is off at first.
 - **Validation scripts in pipelines:** a *Shell script* step can be given variables, one of your database connections (`psql` starts read-only), or a
   password you type each time it runs, which is never saved. `PASS`, `WARN` and `FAIL` lines are counted, and a run can be *passed with warnings*. *More
   checks* sets which exit codes are only warnings, and what a script must or must not say. **Import scripts…** makes a pipeline from `.sh` files you
