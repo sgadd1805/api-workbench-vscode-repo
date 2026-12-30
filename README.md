@@ -28,6 +28,9 @@ lines, request results and task states. Schedules run only while VS Code or the 
 opens the tab behind the file you are editing, because the app's page is what runs it. It waits for a
 pause in your typing first; click in the file to type on. With several windows open, only one of them runs it.
 
+**Obsidian vault** (in *Work*) connects the folder of an Obsidian vault. You can read, search and edit its notes, and run the SQL blocks in them, read-only, on a
+Postgres connection you have saved. A query runs only when you press **Run**. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
+
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
 changes again the tick clears, and you see only what's new since then. Tag stories and branches to epics of your own to follow several together.

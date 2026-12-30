@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Obsidian vault,** in *Work*: connect your vault's folder, then read, search and edit its notes in API Workbench, with its tags, links, properties
+  and daily notes. It reads the files directly, so Obsidian needs no plugin and doesn't have to be open, and nothing is sent anywhere. A `sql` block in
+  a note gets a *Run* button: choose one of your Postgres connections and the rows show below it. Queries are read-only and run only when you press *Run*.
+  Works without a project.
 - **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
   that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
   are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
