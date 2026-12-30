@@ -200,6 +200,7 @@ function createPanels({ vscode, ipc, extensionPath, onBar = () => {}, onSearch =
     destroy() { this.panel?.dispose(); }
     setTitle(title) { if (this.panel) this.panel.title = title; }
     isVisible() { return !!this.panel?.visible; }
+    isFocused() { return this.isVisible() && vscode.window.state?.focused !== false; } // a notice in the page is seen
   }
 
   return { create: (options) => new AppWindow(options), all: () => [...open], quietly: (fn) => { quiet = true; try { return fn(); } finally { quiet = false; } } };
