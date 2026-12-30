@@ -6,6 +6,9 @@
   morning". Claude shows what it would add or change on a card, and nothing changes until you press its button. You can edit it first, and *Undo*
   takes it back until you close API Workbench's tab. Claude can't delete anything this way, or set a password. It is sent the names, commands and
   file paths of the project's setup, not its passwords; *Settings → What Claude is sent* leaves it out.
+- **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
+  that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
+  are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
 - **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
   custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
 
