@@ -6,6 +6,9 @@
   failed since 17:00 on the last working day, the merge requests that wait for your review, your Rally stories and your to-dos. It is in front the first
   time you open API Workbench each day, and never opens by itself over a file; its menu turns that off. It only reads from services you have connected.
 - Web links in Markdown files and in the terminal page open now; before, clicking them did nothing in VS Code.
+- **Alerts,** on the Dashboard: a message when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run, with a button that opens it. Add one
+  from the *AWS Batch* or *GitLab* page or with *+ Alert*. They work for each project and without one, look once a minute while VS Code is open, also with API
+  Workbench's tab closed, and only read. You are told when the AWS sign-in has expired and nothing is watched, and again of what failed meanwhile once you sign in.
 - **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
   that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
   are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.

@@ -9,6 +9,7 @@
 //                with a key kept in VS Code's SecretStorage (the OS keychain)
 //   BrowserWindow  app pages (they have the preload) open as webview panels (host/panels.js); the login
 //                window, which loads real sites, isn't available
+//   Notification a VS Code message with a Show button, in this window (VS Code gives extensions no notifications of the system)
 // install(vscode, context) must run before any API Workbench module is required.
 const Module = require('module');
 const path = require('path');
@@ -144,6 +145,17 @@ function BrowserWindow(options = {}) {
 }
 BrowserWindow.getAllWindows = () => panels.all();
 
+// ---- Notification (main/alerts.js)
+
+class Notification extends EventEmitter {
+  constructor({ title = '', body = '' } = {}) { super(); this.title = title; this.body = body; }
+  static isSupported() { return true; }
+  show() {
+    const SHOW = 'Show';
+    Promise.resolve(vscode.window.showWarningMessage([this.title, this.body].filter(Boolean).join('. '), SHOW)).then((picked) => this.emit(picked === SHOW ? 'click' : 'close'));
+  }
+}
+
 // ---- installing
 
 // The extension's key for safeStorage: made once and kept in SecretStorage (the OS keychain). globalState
@@ -184,7 +196,7 @@ function offerNewKey(secrets) {
 // Its caches are VS Code's, which has no way to clear them for one extension.
 const defaultSession = { clearCache: async () => {}, clearCodeCaches: async () => {} };
 
-const electron = { app, dialog, shell, safeStorage, BrowserWindow, ipcMain: null, session: { defaultSession } };
+const electron = { app, dialog, shell, safeStorage, BrowserWindow, Notification, ipcMain: null, session: { defaultSession } };
 
 // Answers require('electron') from API Workbench's own files; nothing else is affected.
 let hooked = false;

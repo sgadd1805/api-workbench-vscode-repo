@@ -43,3 +43,25 @@ test('the tab opens without taking the keyboard, and the file comes back in fron
   await backend.openBehind(); assert.equal(fake.panels.length, 1);
   await backend.stop();
 });
+
+test('an alert that is on starts the backend once, without a tab', async () => {
+  const dir = temp(), state = new Map([['api-workbench.scheduleData', { setting: 'desktop', dir }]]), did = [];
+  const w = createScheduleWatch({ state: { get: (k) => state.get(k), update: () => {} }, setting: () => 'desktop', isOpen: () => false, open: async () => { did.push('tab'); }, start: async () => { did.push('backend'); } }); w.dispose();
+  const save = (on, at) => { const f = path.join(dir, 'db.json'); fs.writeFileSync(f, JSON.stringify({ db: { projects: [], general: { watches: [{ id: 'w', on }] } } })); fs.utimesSync(f, at, at); };
+  save(false, 1000); await w.look(); assert.deepEqual(did, []);
+  save(true, 2000); await w.look(); await w.look(); assert.deepEqual(did, ['backend']);
+});
+
+test('a failed job is a VS Code message, and Show opens the app at it', async () => {
+  const fake = createFakeVscode(), dir = temp(), backend = await startBackend(fake.vscode, { userDataDir: dir, secrets: memorySecrets(), extensionPath: path.join(__dirname, '..') });
+  fake.vscode.window.showWarningMessage = async (m, ...rest) => { fake.calls.warnings = [[m, ...rest]]; return 'Show'; };
+  backend.windows.main?.close(); // the test before left its tab
+  const target = { place: 'general', kind: 'schedule', item: 's' };
+  await backend.invoke('alerts-tell', { title: 'Import failed', body: 'exit code 1', target }); await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual([fake.calls.warnings, fake.panels.length], [[['Import failed. exit code 1', 'Show']], 1]);
+  assert.deepEqual((await backend.invoke('alerts-state')).opening, target); assert.equal((await backend.invoke('alerts-state')).opening, null, 'once');
+  // In front, the page says it itself
+  fake.calls.warnings = []; await backend.invoke('alerts-tell', { title: 'x', target }); assert.deepEqual(fake.calls.warnings, []);
+  fake.vscode.window.state = { focused: false }; await backend.invoke('alerts-tell', { title: 'x', target }); assert.equal(fake.calls.warnings.length, 1);
+  await backend.stop();
+});
