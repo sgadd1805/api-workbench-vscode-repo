@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Set things up by asking Claude:** in Claude chat, write what you want, such as "add our Liquibase changelog" or "run the smoke test every weekday
+  morning". Claude shows what it would add or change on a card, and nothing changes until you press its button. You can edit it first, and *Undo*
+  takes it back until you close API Workbench's tab. Claude can't delete anything this way, or set a password. It is sent the names, commands and
+  file paths of the project's setup, not its passwords; *Settings → What Claude is sent* leaves it out.
 - **Find the cause** of a failed job, on the *AWS Batch* page: one page with the errors in its log grouped by cause, the database rows they name and what
   sets those apart, and the commits that were new in that run, rated *likely*, *possible* or *unlikely* by the lines they changed. Claude can write up
   the cause and how sure it is, only when you ask; row values are left out unless you tick them. It only reads, and works without a project.
