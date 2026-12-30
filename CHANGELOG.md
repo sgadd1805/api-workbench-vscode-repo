@@ -5,6 +5,8 @@
 - **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
   that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
   are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
+- **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
+  custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
 
 ## 0.6.0
 
