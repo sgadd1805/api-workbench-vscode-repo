@@ -8,6 +8,7 @@ test('the view has every page of the app\'s left bar, with its name, drawing and
   // Just enough of a page for the app's modules to load.
   const el = () => new Proxy({ style: {}, dataset: {} }, { get: (t, k) => (k in t ? t[k] : () => null), set: (t, k, v) => { t[k] = v; return true; } });
   globalThis.window = { electronAPI: new Proxy({}, { get: () => async () => null }) };
+  globalThis.location = { protocol: 'vscode-webview:' }; // the app leaves its VS Code page out unless it's the desktop app
   globalThis.document = { getElementById: el, body: el(), documentElement: el(), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
   const { ICONS } = await import('api-workbench/renderer/app/views/activity.js');
   const { ICON_NAMES } = await import('api-workbench/renderer/shared/icons.js');

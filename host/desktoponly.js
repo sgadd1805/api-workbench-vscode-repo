@@ -21,6 +21,7 @@ function register(ipc, vscode, { main }) {
   ipc.handle('app-root', () => UPSTREAM);
   // Speaking to the Claude chat: the desktop app's page listens itself. A webview can't, so ffmpeg or sox does (main/dictate.js), as for Record Audio.
   ipc.wrap('dictate-start', () => (e) => ipc.invoke(e, 'dictate-listen', [{ device: String(vscode.workspace.getConfiguration('apiWorkbench').get('recordingDevice', '') || '') }]));
+  ipc.handle('vscode', () => ({ ok: false, error: 'This is VS Code already.' })); // the desktop app's VS Code page (main/vscode.js), which the app leaves out here
   for (const channel of UPDATE_CHANNELS) ipc.handle(channel, () => null); // null: no updater here
   for (const channel of MEETING_CHANNELS) ipc.handle(channel, () => ({ ok: false, error: NO_MEETINGS }));
 }
