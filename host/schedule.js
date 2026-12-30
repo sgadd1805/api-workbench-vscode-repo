@@ -1,7 +1,7 @@
 'use strict';
 // Schedules of the app's Dashboard while API Workbench's tab isn't open. The app's page is what runs them, so when one is due and
 // nothing took it, this opens the tab, behind the file being edited. Looking costs a read of db.json when that has changed: the app's
-// main modules aren't loaded for it. Only a data folder that API Workbench was opened with before is looked at.
+// main modules aren't loaded for it. Alerts (main/alerts.js) don't need the page, only the backend: with one on, that is started, without a tab. Only a data folder that API Workbench was opened with before is looked at.
 const fs = require('fs');
 const path = require('path');
 
@@ -33,10 +33,10 @@ function first(runsDir, now = Date.now()) {
   try { fs.writeFileSync(file, '', { flag: 'wx', mode: 0o600 }); return true; } catch { return false; }
 }
 
-// options: { state (vscode.Memento), setting() (apiWorkbench.dataFolder), isOpen() (this window's tab), open() }
+// options: { state (vscode.Memento), setting() (apiWorkbench.dataFolder), isOpen() (this window's tab), open(), start() (the backend) }
 // → { started(dir): the backend runs with that data folder, look() → whether it opened the tab, dispose() }
-function createScheduleWatch({ state, setting, isOpen, open }) {
-  let read = { at: 0, places: [] }, busy = false;
+function createScheduleWatch({ state, setting, isOpen, open, start = async () => {} }) {
+  let read = { at: 0, places: [] }, busy = false, began = false;
   const places = (dir) => {
     const file = path.join(dir, 'db.json'), at = fs.statSync(file).mtimeMs;
     if (at !== read.at || dir !== read.dir) { const { db: d } = JSON.parse(fs.readFileSync(file, 'utf8')); read = { at, dir, places: [...(d.projects || []), d.general] }; }
@@ -46,14 +46,16 @@ function createScheduleWatch({ state, setting, isOpen, open }) {
     const at = state.get(DATA); if (busy || isOpen() || !at || at.setting !== setting()) return false;
     busy = true;
     try {
-      const all = places(at.dir); if (!all.some((p) => p?.schedules?.some((s) => s.on))) return false;
+      const all = places(at.dir);
+      if (!began && all.some((p) => p?.watches?.some((w) => w.on))) { began = true; await start(); } // tried once: it says itself why it can't
+      if (!all.some((p) => p?.schedules?.some((s) => s.on))) return false;
       const runsDir = path.join(at.dir, 'schedule-runs'), times = await import('api-workbench/renderer/app/schedules.js');
       if (!waiting(all, runsDir, times).length || !first(runsDir)) return false;
       await open(); return true;
     } catch { return false; } finally { busy = false; } // no data yet, half written, or it couldn't open and said why
   }
   const timer = setInterval(look, EVERY); timer.unref?.();
-  return { look, started: (dir) => state.update(DATA, { setting: setting(), dir }), dispose: () => clearInterval(timer) };
+  return { look, started: (dir) => { began = true; return state.update(DATA, { setting: setting(), dir }); }, dispose: () => clearInterval(timer) };
 }
 
 module.exports = { createScheduleWatch, waiting, DATA };

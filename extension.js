@@ -1,7 +1,7 @@
 'use strict';
 // API Workbench for VS Code. The app's own pages and main-process modules (the api-workbench package) run
 // here: pages in webview panels, main modules in the extension host (host/backend.js). The backend starts on
-// the first command, or when a schedule is due (host/schedule.js), so activating costs next to nothing until then.
+// the first command, when a schedule is due or an alert is on (host/schedule.js), so activating costs next to nothing until then.
 // Data: the desktop app's own folder, shared with it (host/desktop.js), unless apiWorkbench.dataFolder is
 // "extension" or sharing isn't possible; then the extension's global storage.
 const fs = require('fs');
@@ -149,9 +149,10 @@ function activate(context) {
   markdown = createMdWatch({ vscode, state: context.globalState, workspace: context.workspaceState, setting: dataSetting, ownDir: context.globalStorageUri.fsPath });
   subscribe(markdown);
 
-  // Schedules run as long as VS Code is open, also with the app's tab closed.
+  // Schedules run, and alerts look, as long as VS Code is open, also with the app's tab closed.
   schedules = createScheduleWatch({ state: context.globalState, setting: dataSetting, isOpen: () => !!backend?.windows.main && !backend.windows.main.isDestroyed(),
-    open: async () => { const b = await ensureBackend(context); await pauseInTyping(); await b.openBehind(); } });
+    open: async () => { const b = await ensureBackend(context); await pauseInTyping(); await b.openBehind(); },
+    start: () => ensureBackend(context) });
   subscribe(schedules);
   subscribe(vscode.workspace.onDidChangeTextDocument(() => { typed = Date.now(); }));
 
