@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Find the cause** of a failed job, on the *AWS Batch* page: one page with the errors in its log grouped by cause, the database rows they name and what
+  sets those apart, and the commits that were new in that run, rated *likely*, *possible* or *unlikely* by the lines they changed. Claude can write up
+  the cause and how sure it is, only when you ask; row values are left out unless you tick them. It only reads, and works without a project.
 - **Alerts,** on the Dashboard: a message when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run, with a button that opens it. Add one
   from the *AWS Batch* or *GitLab* page or with *+ Alert*. They work for each project and without one, look once a minute while VS Code is open, also with API
   Workbench's tab closed, and only read. You are told when the AWS sign-in has expired and nothing is watched, and again of what failed meanwhile once you sign in.
