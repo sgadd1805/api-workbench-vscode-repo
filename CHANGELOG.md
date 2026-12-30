@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **From a Rally ticket to its merge request:** four steps across a ticket's page. Make or pick its branch, run your tests and see which failed, have
+  Claude hold the acceptance criteria against the branch, and write the merge request's title and description. *Push and open in GitLab* then opens
+  GitLab's page in your browser with it filled in, and you press *Create* there. After that the step shows its pipeline and approval. Nothing is
+  changed in Rally or GitLab by the extension; it pushes your branch only when you press the button.
 - **Alerts,** on the Dashboard: a message when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run, with a button that opens it. Add one
   from the *AWS Batch* or *GitLab* page or with *+ Alert*. They work for each project and without one, look once a minute while VS Code is open, also with API
   Workbench's tab closed, and only read. You are told when the AWS sign-in has expired and nothing is watched, and again of what failed meanwhile once you sign in.
