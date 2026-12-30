@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **From a Rally ticket to its merge request:** four steps across a ticket's page. Make or pick its branch, run your tests and see which failed, have
+  Claude hold the acceptance criteria against the branch, and write the merge request's title and description. *Push and open in GitLab* then opens
+  GitLab's page in your browser with it filled in, and you press *Create* there. After that the step shows its pipeline and approval. Nothing is
+  changed in Rally or GitLab by the extension; it pushes your branch only when you press the button.
 - **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
   custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
 
