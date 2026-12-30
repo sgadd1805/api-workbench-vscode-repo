@@ -34,7 +34,8 @@ one of them shows it. VS Code has no system notifications for extensions, so whi
 sign-in expires you are told that nothing is watched until you sign in again.
 
 **Obsidian vault** (in *Work*) connects the folder of an Obsidian vault. You can read, search and edit its notes, and run the SQL blocks in them, read-only, on a
-Postgres connection you have saved. A query runs only when you press **Run**. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
+Postgres connection you have saved. A query runs only when you press **Run**. `dataview` blocks (`TABLE`, `LIST`, `TASK`, `CALENDAR`) show their results; `dataviewjs`
+stays text. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
 
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
