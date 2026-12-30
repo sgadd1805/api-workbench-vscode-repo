@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
+  custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
+
 ## 0.6.0
 
 - **A calmer look:** the sidebar, editors and panels are rounded surfaces with gaps instead of lines, and buttons, tabs, fields and menus have softer
