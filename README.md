@@ -28,6 +28,11 @@ lines, request results and task states. Schedules run only while VS Code or the 
 opens the tab behind the file you are editing, because the app's page is what runs it. It waits for a
 pause in your typing first; click in the file to type on. With several windows open, only one of them runs it.
 
+**Alerts,** on the Dashboard, tell you when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run. They look once a minute while VS Code
+is open, also with API Workbench's tab closed, and only read. The message appears in a VS Code window, with a button that opens the job or pipeline; with several windows open,
+one of them shows it. VS Code has no system notifications for extensions, so while you are in another program you see it when you come back. When the AWS
+sign-in expires you are told that nothing is watched until you sign in again.
+
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
 changes again the tick clears, and you see only what's new since then. Tag stories and branches to epics of your own to follow several together.

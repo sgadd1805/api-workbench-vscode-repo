@@ -6,6 +6,9 @@
   morning". Claude shows what it would add or change on a card, and nothing changes until you press its button. You can edit it first, and *Undo*
   takes it back until you close API Workbench's tab. Claude can't delete anything this way, or set a password. It is sent the names, commands and
   file paths of the project's setup, not its passwords; *Settings → What Claude is sent* leaves it out.
+- **Alerts,** on the Dashboard: a message when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run, with a button that opens it. Add one
+  from the *AWS Batch* or *GitLab* page or with *+ Alert*. They work for each project and without one, look once a minute while VS Code is open, also with API
+  Workbench's tab closed, and only read. You are told when the AWS sign-in has expired and nothing is watched, and again of what failed meanwhile once you sign in.
 - **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
   that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
   are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
