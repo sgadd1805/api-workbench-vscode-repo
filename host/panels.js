@@ -74,7 +74,8 @@ function pageHtml(vscode, webview, bridgeFile, file, query, { embedded = false }
   const ours = (name) => uri(path.join(path.dirname(bridgeFile), name));
   const html = withPackages(fs.readFileSync(path.join(UPSTREAM, file), 'utf8'), uri);
   const own = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"[^>]*>/i.exec(html)?.[1] || "default-src 'self'";
-  const csp = own.replace(/'self'/g, webview.cspSource);
+  // frame-src is for the desktop app's VS Code page, which isn't here: nothing from this computer's ports is framed.
+  const csp = own.replace(/;\s*frame-src[^;]*/i, '').replace(/'self'/g, webview.cspSource);
   // The main page shows Tools in an iframe, but VS Code serves a webview's files to its own page only, so
   // tools.html can't load there by URL: the bridge gives the iframe this copy instead.
   const tools = file === 'index.html' ? `<meta name="aw-tools-page" content="${attr(pageHtml(vscode, webview, bridgeFile, 'tools.html', '', { embedded: true }))}" />\n  ` : '';

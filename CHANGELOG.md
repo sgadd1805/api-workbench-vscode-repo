@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
+  that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
+  are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
+
 ## 0.6.0
 
 - **A calmer look:** the sidebar, editors and panels are rounded surfaces with gaps instead of lines, and buttons, tabs, fields and menus have softer
