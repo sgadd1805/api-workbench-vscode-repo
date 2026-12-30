@@ -22,6 +22,13 @@ function register(ipc, vscode, { main }) {
   // Speaking to the Claude chat: the desktop app's page listens itself. A webview can't, so ffmpeg or sox does (main/dictate.js), as for Record Audio.
   ipc.wrap('dictate-start', () => (e) => ipc.invoke(e, 'dictate-listen', [{ device: String(vscode.workspace.getConfiguration('apiWorkbench').get('recordingDevice', '') || '') }]));
   ipc.handle('vscode', () => ({ ok: false, error: 'This is VS Code already.' })); // the desktop app's VS Code page (main/vscode.js), which the app leaves out here
+  // A file picked in the Markdown history opens in VS Code's own editor.
+  ipc.wrap('md-history', (fn) => async (e, args) => {
+    if (args?.op !== 'open') return fn(e, args);
+    const uri = vscode.Uri.file(String(args.path));
+    try { await vscode.workspace.fs.stat(uri); } catch { return { ok: false, error: `${path.basename(uri.fsPath)} is no longer there.` }; }
+    try { await vscode.commands.executeCommand('vscode.open', uri); return { ok: true }; } catch (err) { return { ok: false, error: err.message }; }
+  });
   for (const channel of UPDATE_CHANNELS) ipc.handle(channel, () => null); // null: no updater here
   for (const channel of MEETING_CHANNELS) ipc.handle(channel, () => ({ ok: false, error: NO_MEETINGS }));
 }

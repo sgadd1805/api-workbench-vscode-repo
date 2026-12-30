@@ -28,8 +28,8 @@ vscode.window.registerWebviewViewProvider = (_id, p) => { provider = p; return {
 vscode.EventEmitter = class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} };
 vscode.window.createTreeView = () => ({ visible: false, onDidChangeVisibility: () => ({ dispose() {} }), dispose() {} });
 vscode.workspace.onDidChangeTextDocument = () => ({ dispose() {} });
-vscode.window.tabGroups = { activeTabGroup: {}, onDidChangeTabs: () => ({ dispose() {} }), onDidChangeTabGroups: () => ({ dispose() {} }) }; // Recent Files (test/recentfiles.test.js)
-vscode.workspace.onDidRenameFiles = vscode.workspace.onDidDeleteFiles = () => ({ dispose() {} });
+vscode.window.tabGroups = { all: [], activeTabGroup: {}, onDidChangeTabs: () => ({ dispose() {} }), onDidChangeTabGroups: () => ({ dispose() {} }) }; // Recent Files (test/recentfiles.test.js)
+vscode.workspace.onWillRenameFiles = vscode.workspace.onDidRenameFiles = vscode.workspace.onDidDeleteFiles = () => ({ dispose() {} });
 vscode.workspace.onDidChangeWorkspaceFolders = () => ({ dispose() {} });
 vscode.workspace.registerTextDocumentContentProvider = () => ({ dispose() {} });
 vscode.workspace.onDidChangeConfiguration = (fn) => { configListener = fn; return { dispose() {} }; };

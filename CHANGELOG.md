@@ -7,6 +7,9 @@
   are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
 - **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
   custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
+- **Markdown history,** in *Code*: a page with every Markdown file you opened, from any folder and workspace and with no project needed, by day with the times or
+  by file with how often. Nothing drops off by itself. Files opened in the desktop app are in it too when the data is shared. It starts counting with this
+  version; Markdown files already in Recent Files are listed without a date.
 
 ## 0.6.0
 

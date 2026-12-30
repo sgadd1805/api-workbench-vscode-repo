@@ -56,4 +56,4 @@ function createScheduleWatch({ state, setting, isOpen, open }) {
   return { look, started: (dir) => state.update(DATA, { setting: setting(), dir }), dispose: () => clearInterval(timer) };
 }
 
-module.exports = { createScheduleWatch, waiting };
+module.exports = { createScheduleWatch, waiting, DATA };
