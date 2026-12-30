@@ -65,3 +65,12 @@ test('a failed job is a VS Code message, and Show opens the app at it', async ()
   fake.vscode.window.state = { focused: false }; await backend.invoke('alerts-tell', { title: 'x', target }); assert.equal(fake.calls.warnings.length, 1);
   await backend.stop();
 });
+
+test('a schedule or an alert is found again after a save without any, and a half written file changes nothing', async () => {
+  const dir = temp(), state = new Map([['api-workbench.scheduleData', { setting: 'desktop', dir }]]), did = [], file = path.join(dir, 'db.json');
+  const w = createScheduleWatch({ state: { get: (k) => state.get(k), update: () => {} }, setting: () => 'desktop', isOpen: () => false, open: async () => {}, start: async () => { did.push('backend'); } }); w.dispose();
+  const save = (text, at) => { fs.writeFileSync(file, text); fs.utimesSync(file, at, at); };
+  save(JSON.stringify({ db: { projects: [{ requests: [{ body: '"watches":[{' }] }] } }), 1000); assert.equal(await w.look(), false);
+  save('{"db":{"projects":[', 2000); assert.equal(await w.look(), false); assert.deepEqual(did, []);
+  save(JSON.stringify({ db: { projects: [{ schedules: [], watches: [{ id: 'w', on: true }] }] } }, null, 2), 3000); await w.look(); assert.deepEqual(did, ['backend']);
+});
