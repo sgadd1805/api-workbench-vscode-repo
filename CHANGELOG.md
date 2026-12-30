@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Find my Whisper:** under *Speech to text with your own Whisper* (*Chat settings*), one button finds the Whisper on your computer, tests it and fills in the
+  settings. The microphone button in Claude chat does this by itself the first time. When there is none, it shows the commands to get it, to copy and run
+  yourself: the extension downloads nothing.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
