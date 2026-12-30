@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - **A calmer look:** the sidebar, editors and panels are rounded surfaces with gaps instead of lines, and buttons, tabs, fields and menus have softer
   corners and fills. Colours still come from your VS Code theme. In dark themes the methods and results (GET, POST, passed, failed) are less bright. With
@@ -18,7 +18,6 @@
 - **Claude chats in separate tabs:** a new topic leaves the one you had open in a tab of its own, and *Open in its own tab*, Ctrl- or ⌘-click or
   middle-click does it for any topic. Several can be answered at once, also side by side; a tab shows when Claude is writing or has a new answer. They
   are tabs inside API Workbench, and are there again after a restart.
-
 - **Pipelines,** in *Run*: steps you put in the order you like and run with one button. A step runs a `.sh` script, your tests or a folder of
   requests, checks the result of a saved database query, watches a log for errors, waits for a line in it, or starts a task. Each step can stop the
   pipeline when it fails. A run shows every step's result, time and output; start again from the step that failed, or look at earlier runs. On Windows
