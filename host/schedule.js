@@ -39,7 +39,14 @@ function createScheduleWatch({ state, setting, isOpen, open, start = async () =>
   let read = { at: 0, places: [] }, busy = false, began = false;
   const places = (dir) => {
     const file = path.join(dir, 'db.json'), at = fs.statSync(file).mtimeMs;
-    if (at !== read.at || dir !== read.dir) { const { db: d } = JSON.parse(fs.readFileSync(file, 'utf8')); read = { at, dir, places: [...(d.projects || []), d.general] }; }
+    if (at !== read.at || dir !== read.dir) {
+      // Every window does this after every save. Taking the file apart holds the other extensions up too, so not without a schedule or an
+      // alert in it, and only those are kept.
+      const text = fs.readFileSync(file, 'utf8'); let found = [];
+      if (!/\}\s*$/.test(text.slice(-20))) throw new Error('half written');
+      if (/"(?:schedules|watches)"\s*:\s*\[\s*\{/.test(text)) { const { db: d } = JSON.parse(text); found = [...(d.projects || []), d.general].filter((p) => p?.schedules?.length || p?.watches?.length).map(({ schedules, watches }) => ({ schedules, watches })); }
+      read = { at, dir, places: found };
+    }
     return read.places;
   };
   async function look() {
