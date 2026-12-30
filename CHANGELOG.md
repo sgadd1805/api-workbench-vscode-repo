@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Scripts that wait or change data, in pipelines:** an imported script that waits for something, or puts things back when it ends, gets no time limit
+  (it was ended after 10 minutes). Your saved connections only read, so a script that tries to change data over one is now ended there and fails, where
+  it could go on without its change and pass. A step's settings say when the script has SQL that changes data.
 - **Dataview queries in your vault's notes** show their results: tables, lists, tasks and calendars, and `= this.due` within a sentence. You don't need
   Obsidian or the Dataview plugin for it. Results follow your files as they change, and *Edit query* shows the query again. It only reads: click a task to
   open its note at that line, and tick it there. `dataviewjs` blocks are JavaScript, so they stay text and are never run.
