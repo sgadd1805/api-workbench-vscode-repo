@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Dataview queries in your vault's notes** show their results: tables, lists, tasks and calendars, and `= this.due` within a sentence. You don't need
+  Obsidian or the Dataview plugin for it. Results follow your files as they change, and *Edit query* shows the query again. It only reads: click a task to
+  open its note at that line, and tick it there. `dataviewjs` blocks are JavaScript, so they stay text and are never run.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
