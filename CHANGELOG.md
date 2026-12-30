@@ -6,6 +6,9 @@
   Claude hold the acceptance criteria against the branch, and write the merge request's title and description. *Push and open in GitLab* then opens
   GitLab's page in your browser with it filled in, and you press *Create* there. After that the step shows its pipeline and approval. Nothing is
   changed in Rally or GitLab by the extension; it pushes your branch only when you press the button.
+- **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
+  that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
+  are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
 - **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
   custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
 
