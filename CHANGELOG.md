@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Find the cause** of a failed job, on the *AWS Batch* page: one page with the errors in its log grouped by cause, the database rows they name and what
+  sets those apart, and the commits that were new in that run, rated *likely*, *possible* or *unlikely* by the lines they changed. Claude can write up
+  the cause and how sure it is, only when you ask; row values are left out unless you tick them. It only reads, and works without a project.
 - **Morning,** first in *Work*: one screen for the start of the day, for all your projects. It lists the AWS Batch jobs, GitLab pipelines and schedules that
   failed since 17:00 on the last working day, the merge requests that wait for your review, your Rally stories and your to-dos. It is in front the first
   time you open API Workbench each day, and never opens by itself over a file; its menu turns that off. It only reads from services you have connected.
