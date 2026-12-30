@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Meeting notes,** in *Work*: Claude turns a meeting's transcript into a summary, decisions and to-dos, for you to check, change and save to your Obsidian
+  vault. Open a transcript that Teams or Zoom saved (`.vtt`, `.srt`, `.txt`, `.md`) or paste its text; recordings you transcribed in the desktop app are
+  listed too when the data is shared. Nothing is sent until you press *Write the notes*: *See what's sent* shows the exact text, and you can leave lines
+  out. Each point links to what was said. Works without a project.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new

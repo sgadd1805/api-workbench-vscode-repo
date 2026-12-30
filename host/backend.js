@@ -11,7 +11,7 @@ const { createPanels } = require('./panels');
 const { guardDesktopMcp } = require('./sync');
 
 const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
-  'projectfiles', 'obsidian', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'mdhistory', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
+  'projectfiles', 'obsidian', 'meetingnotes', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'mdhistory', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
   'dbsnapshots', 'runs', 'timeline', 'tasks', 'pipelines', 'schedules', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'gitlab', 'rally', 'aws', 'alerts', 'chat', 'sessions',
   'otel', 'backup', 'timings', 'mcp', 'audio', 'dictate'];
 
