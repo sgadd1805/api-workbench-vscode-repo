@@ -28,6 +28,11 @@ lines, request results and task states. Schedules run only while VS Code or the 
 opens the tab behind the file you are editing, because the app's page is what runs it. It waits for a
 pause in your typing first; click in the file to type on. With several windows open, only one of them runs it.
 
+**Alerts,** on the Dashboard, tell you when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run. They look once a minute while VS Code
+is open, also with API Workbench's tab closed, and only read. The message appears in a VS Code window, with a button that opens the job or pipeline; with several windows open,
+one of them shows it. VS Code has no system notifications for extensions, so while you are in another program you see it when you come back. When the AWS
+sign-in expires you are told that nothing is watched until you sign in again.
+
 **Obsidian vault** (in *Work*) connects the folder of an Obsidian vault. You can read, search and edit its notes, and run the SQL blocks in them, read-only, on a
 Postgres connection you have saved. A query runs only when you press **Run**. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
 

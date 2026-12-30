@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Alerts,** on the Dashboard: a message when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run, with a button that opens it. Add one
+  from the *AWS Batch* or *GitLab* page or with *+ Alert*. They work for each project and without one, look once a minute while VS Code is open, also with API
+  Workbench's tab closed, and only read. You are told when the AWS sign-in has expired and nothing is watched, and again of what failed meanwhile once you sign in.
 - **Obsidian vault,** in *Work*: connect your vault's folder, then read, search and edit its notes in API Workbench, with its tags, links, properties
   and daily notes. It reads the files directly, so Obsidian needs no plugin and doesn't have to be open, and nothing is sent anywhere. A `sql` block in
   a note gets a *Run* button: choose one of your Postgres connections and the rows show below it. Queries are read-only and run only when you press *Run*.
