@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **QA test plan from a Rally story:** on a story's or defect's page, Claude drafts a test plan from the acceptance criteria, and from what your branch
+  changes when there is one. Read it, change it and save it as a note in your Obsidian vault. It can follow a template or a plan you already have there.
+  Claude lists what it wasn't sure about, and a note that is there is only replaced when you say so. Nothing is written to Rally. Works without a project.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
