@@ -134,6 +134,11 @@ test('pipelines: a script step runs and ends, and a run is kept and read back', 
   const run = { id: 'r1', pipelineId: 'p1', name: 'P', startedAt: 1, endedAt: 2, state: 'passed', steps: [{ id: 's', kind: 'script', name: 'Step', state: 'passed', message: null, ms: null, lines: [] }] };
   assert.equal((await fake.invoke(main, 'pipeline-run-save', run)).value.ok, true);
   assert.equal((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r1' })).value.run.steps[0].name, 'Step');
+  // What a comparison with a later run needs: a script's checks, and the run in the list
+  const checks = [{ state: 'failed', name: '', text: 'orders exist' }];
+  await fake.invoke(main, 'pipeline-run-save', { ...run, id: 'r2', startedAt: 3, endedAt: 4, steps: [{ ...run.steps[0], checks }] });
+  assert.deepEqual((await fake.invoke(main, 'pipeline-run-list', { pipelineId: 'p1' })).value.runs.map((x) => x.id), ['r2', 'r1']);
+  assert.deepEqual((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r2' })).value.run.steps[0].checks, checks);
 });
 
 test('pipelines: a script gets variables, a connection and typed values, and what it takes is read', { skip: process.platform === 'win32' }, async () => {

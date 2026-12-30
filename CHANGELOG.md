@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Compare two pipeline runs:** a finished run says what changed since the run before: which steps, script checks (`PASS`, `WARN` and `FAIL` lines),
+  requests and tests newly fail or warn, which checks are no longer reported, and what got better. *Compare…* lists them and lets you choose another of
+  the runs that are kept, and *Save report…* includes the comparison. Works without a project.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
