@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Validation scripts in pipelines:** a *Shell script* step can be given variables, one of your database connections (`psql` starts read-only), or a
+  password you type each time it runs, which is never saved. `PASS`, `WARN` and `FAIL` lines are counted, and a run can be *passed with warnings*. *More
+  checks* sets which exit codes are only warnings, and what a script must or must not say. **Import scripts…** makes a pipeline from `.sh` files you
+  have; one that runs `before` and `after` something becomes two steps. A script that asks for something no longer waits until its time limit.
 - **Set things up by asking Claude:** in Claude chat, write what you want, such as "add our Liquibase changelog" or "run the smoke test every weekday
   morning". Claude shows what it would add or change on a card, and nothing changes until you press its button. You can edit it first, and *Undo*
   takes it back until you close API Workbench's tab. Claude can't delete anything this way, or set a password. It is sent the names, commands and

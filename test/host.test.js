@@ -136,6 +136,17 @@ test('pipelines: a script step runs and ends, and a run is kept and read back', 
   assert.equal((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r1' })).value.run.steps[0].name, 'Step');
 });
 
+test('pipelines: a script gets variables, a connection and typed values, and what it takes is read', { skip: process.platform === 'win32' }, async () => {
+  fs.writeFileSync(path.join(dataDir, 'given.sh'), '# Usage: given.sh before|after\necho "[$A|$DB_HOST|$PGOPTIONS|${DB_PASSWORD:-}]"\nread -rp "Go on? " x || echo "no answer"\n'); main.posted.length = 0;
+  const { scan } = (await fake.invoke(main, 'pipeline-script-scan', { file: 'given.sh', base: dataDir })).value;
+  assert.deepEqual([scan.choices, scan.env, scan.asks], [['before', 'after'], ['DB_PASSWORD'], true]);
+  const r = await fake.invoke(main, 'pipeline-step-start', { id: 'step-2', name: 'Step', kind: 'script', file: 'given.sh', args: '', vars: { v: 'x y' }, env: 'A={{v}}', connection: { host: 'db.example.test', port: '5432', database: 'shop', user: 'reader', password: '' }, asked: { DB_PASSWORD: 'typed' }, base: dataDir, cwd: '' });
+  assert.equal(r.value.ok, true, JSON.stringify(r));
+  const seen = () => JSON.stringify(main.posted.filter((m) => m.type === 'event')), until = Date.now() + 5000;
+  while (!/exited with code 0/.test(seen()) && Date.now() < until) await new Promise((res) => setTimeout(res, 20));
+  assert.ok(seen().includes('[x y|db.example.test|-c default_transaction_read_only=on|typed]'), seen()); assert.match(seen(), /no answer/);
+});
+
 test('the packages of the file editor and terminal load from where npm put them, allowed by the policy', () => {
   const html = main.webview.html;
   const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1];
