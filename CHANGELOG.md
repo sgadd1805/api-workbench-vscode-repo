@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Set things up by asking Claude:** in Claude chat, write what you want, such as "add our Liquibase changelog" or "run the smoke test every weekday
+  morning". Claude shows what it would add or change on a card, and nothing changes until you press its button. You can edit it first, and *Undo*
+  takes it back until you close API Workbench's tab. Claude can't delete anything this way, or set a password. It is sent the names, commands and
+  file paths of the project's setup, not its passwords; *Settings → What Claude is sent* leaves it out.
 - **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
   custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
 

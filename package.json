@@ -228,7 +228,7 @@
     "package": "vsce package --readme-path MARKETPLACE.md"
   },
   "dependencies": {
-    "api-workbench": "github:sgadd1805/api_workbench#756808f408e69c8de046dcd00aabf72cac1c511a"
+    "api-workbench": "github:sgadd1805/api_workbench#0d5eff2b0ca2b843d7d04ffc626f461c0eadef40"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"
