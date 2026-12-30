@@ -6,6 +6,11 @@
   failed since 17:00 on the last working day, the merge requests that wait for your review, your Rally stories and your to-dos. It is in front the first
   time you open API Workbench each day, and never opens by itself over a file; its menu turns that off. It only reads from services you have connected.
 - Web links in Markdown files and in the terminal page open now; before, clicking them did nothing in VS Code.
+- **Why is it slow?** on the *Database* page, beside *Run*: shows in plain words how Postgres runs a query, which step takes the most, and the index
+  that might help, to copy. It asks only for the plan at first; *Run and measure* runs the query, for at most 30 seconds, for the real times. Databases
+  are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
+- **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
+  custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
 
 ## 0.6.0
 
