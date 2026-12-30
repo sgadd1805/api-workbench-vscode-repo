@@ -14,8 +14,9 @@ async function openLink(vscode, url, { external = false } = {}) {
       return 'tab';
     } catch { /* no Simple Browser: the default browser instead */ }
   }
-  // A web address as the text it is: VS Code writes a Uri out with other escapes (+ becomes %2B), which breaks a sign-in's.
-  return (await vscode.env.openExternal(/^https?$/i.test(uri.scheme) ? String(url) : uri)) ? 'browser' : null;
+  // A web address, or a note in Obsidian, as the text it is: VS Code writes a Uri out with other escapes (+ becomes %2B, = becomes
+  // %3D), which breaks a sign-in's and hides the note's path.
+  return (await vscode.env.openExternal(/^(https?|obsidian)$/i.test(uri.scheme) ? String(url) : uri)) ? 'browser' : null;
 }
 
 module.exports = { openLink };

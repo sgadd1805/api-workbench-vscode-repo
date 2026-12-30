@@ -30,7 +30,7 @@ function open(saved = {}) {
 test('pages that came with an update are in the view before the app is opened; hidden ones stay hidden', async () => {
   const saved = { 'api-workbench.barIcons': ['git', 'swagger', 'requests'] };
   const old = open(saved); await old.say({ type: 'ready' });
-  assert.deepEqual(old.pages(), ['requests', 'git', 'stories', 'mdhistory', 'pipelines', 'dashboard', 'aws', 'cloudwatch', 'morning', 'claude', 'swagger', 'settings']);
+  assert.deepEqual(old.pages(), ['requests', 'git', 'stories', 'mdhistory', 'pipelines', 'dashboard', 'aws', 'cloudwatch', 'morning', 'vault', 'claude', 'swagger', 'settings']);
   const known = open({ ...saved, 'api-workbench.barKnown': SECTIONS.map((s) => s.id) }); await known.say({ type: 'ready' });
   assert.deepEqual(known.pages(), ['requests', 'git', 'swagger', 'settings']);
   assert.deepEqual(known.items().map((x) => x.title), ['Requests', 'Source control', 'Swagger viewer', 'Settings'], 'no group around a single page');

@@ -133,6 +133,8 @@ test('web links open in a VS Code tab; other schemes, the browser setting or no 
   assert.equal(await openLink(fake.vscode, 'https://docs.example.com/'), 'tab');
   assert.equal(fake.calls.commands.at(-1)[0], 'simpleBrowser.api.open');
   assert.equal(await openLink(fake.vscode, 'mailto:me@example.com'), 'browser');
+  await openLink(fake.vscode, 'obsidian://open?path=%2Fv%2FA%20%26%20B.md');
+  assert.equal(fake.calls.openExternal.pop(), 'obsidian://open?path=%2Fv%2FA%20%26%20B.md', 'the text itself');
   assert.equal(await openLink(fake.vscode, 'https://docs.example.com/', { external: true }), 'browser');
   fake.config.openLinksIn = 'browser';
   assert.equal(await openLink(fake.vscode, 'https://docs.example.com/'), 'browser');
