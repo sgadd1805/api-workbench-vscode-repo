@@ -9,7 +9,7 @@ const { UPSTREAM } = require('./panels');
 // The app's pages (ICONS in its renderer/app/views/activity.js, plus Settings below them): id, name, and the name of its
 // drawing in renderer/shared/icons.js. A test checks this against the app.
 const SECTIONS = [['requests', 'Requests', 'requests'], ['files', 'Files', 'files'], ['search', 'Search in files', 'search'],
-  ['git', 'Source control', 'git'], ['branches', 'Compare branches', 'branches'], ['stories', 'Story changes', 'layers'], ['rally', 'Rally', 'rally'], ['gitlab', 'GitLab', 'gitlab'],
+  ['git', 'Source control', 'git'], ['branches', 'Compare branches', 'branches'], ['stories', 'Story changes', 'layers'], ['mdhistory', 'Markdown history', 'history'], ['morning', 'Morning', 'morning'], ['rally', 'Rally', 'rally'], ['gitlab', 'GitLab', 'gitlab'],
   ['database', 'Database', 'database'], ['run', 'Tasks and logs', 'run'], ['pipelines', 'Pipelines', 'pipeline'], ['commands', 'Project commands', 'commands'], ['dashboard', 'Dashboard', 'dashboard'], ['todos', 'To-do list', 'todos'],
   ['vault', 'Obsidian vault', 'vault'],
   ['swagger', 'Swagger viewer', 'book'], ['aws', 'AWS Batch', 'cloud'], ['cloudwatch', 'CloudWatch logs', 'cloudlogs'], ['claude', 'Claude chat', 'chat'],
@@ -20,7 +20,7 @@ const byId = new Map([...SECTIONS, SETTINGS].map((s) => [s.id, s]));
 const REMEMBERED = 'api-workbench.barIcons'; // the ids the bar had last time, in order
 const KNOWN = 'api-workbench.barKnown'; // every id there was then: an icon that came with an update isn't a hidden one
 const UNFOLDED = 'api-workbench.barUnfolded'; // the groups whose pages show
-const LATER = ['dashboard', 'pipelines', 'stories', 'aws', 'cloudwatch', 'claude', 'vault']; // came with KNOWN or after it, so state without it doesn't know them
+const LATER = ['dashboard', 'pipelines', 'stories', 'aws', 'cloudwatch', 'claude', 'morning', 'mdhistory', 'vault']; // came with KNOWN or after it, so state without it doesn't know them
 
 // The bar as it was last time, with the icons that came since after the one they follow by default.
 function remembered(state) {

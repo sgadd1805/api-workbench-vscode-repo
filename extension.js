@@ -15,6 +15,7 @@ const { createSectionsView } = require('./host/sections');
 const { createScheduleWatch } = require('./host/schedule');
 const { createEditedFiles } = require('./host/editedfiles');
 const { createRecentFiles } = require('./host/recentfiles');
+const { createMdWatch } = require('./host/mdhistory');
 
 const SHARED_NOTICE = 'api-workbench.sharedNoticeShown';
 const NOT_FOUND_NOTICE = 'api-workbench.desktopNotFoundShown';
@@ -24,6 +25,7 @@ let starting = null;
 let recorder = null;
 let sections = null;
 let schedules = null;
+let markdown = null;
 
 const dataSetting = () => vscode.workspace.getConfiguration('apiWorkbench').get('dataFolder', 'desktop');
 
@@ -78,7 +80,7 @@ function ensureBackend(context) {
     state: context.globalState,
     extensionPath: context.extensionPath,
     onBar: (icons) => sections.follow(icons),
-  })).then((b) => { backend = b; schedules.started(b.dataDir); return b; }).catch((err) => {
+  })).then((b) => { backend = b; schedules.started(b.dataDir); markdown.started(b.dataDir); return b; }).catch((err) => {
     starting = null;
     if (!err.shown) vscode.window.showErrorMessage(`API Workbench couldn't start: ${err.message}`); // shown: host/electron.js said why
     throw err;
@@ -142,6 +144,10 @@ function activate(context) {
   subscribe(createEditedFiles({ vscode }));
   // And the files last open in VS Code.
   subscribe(createRecentFiles({ vscode, state: context.workspaceState }));
+
+  // Every Markdown file opened, in any window, for the app's Markdown history page.
+  markdown = createMdWatch({ vscode, state: context.globalState, workspace: context.workspaceState, setting: dataSetting, ownDir: context.globalStorageUri.fsPath });
+  subscribe(markdown);
 
   // Schedules run, and alerts look, as long as VS Code is open, also with the app's tab closed.
   schedules = createScheduleWatch({ state: context.globalState, setting: dataSetting, isOpen: () => !!backend?.windows.main && !backend.windows.main.isDestroyed(),

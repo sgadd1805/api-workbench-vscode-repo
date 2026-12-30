@@ -66,4 +66,4 @@ function createRecentFiles({ vscode, state }) {
   return { dispose() { for (const s of subscriptions) s.dispose(); } };
 }
 
-module.exports = { createRecentFiles };
+module.exports = { createRecentFiles, STORED };

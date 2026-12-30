@@ -194,4 +194,4 @@ async function resolveDataFolder({ setting, ownDir, secrets, platform = process.
   return { dir, shared: true, cipher };
 }
 
-module.exports = { desktopDataDir, chromiumCipher, macKeyFromPassword, sealedValues, resolveDataFolder, CACHE };
+module.exports = { SUPPORTED, desktopDataDir, chromiumCipher, macKeyFromPassword, sealedValues, resolveDataFolder, CACHE };

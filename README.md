@@ -50,6 +50,11 @@ in it, because the sessions don't name them.
 **Recent Files,** below that, lists the last 50 files you had in front in VS Code, newest first, from any folder. Each workspace has its own list,
 which is still there after a restart. Click a file to open it again. The × on a row takes it off the list, and **Clear Recent Files** at the top empties it.
 
+**Markdown history,** under *Code*, is a page with every Markdown file you opened, in any workspace or window, and in the desktop app when its data is
+shared: by day with the times, or by file with how often. It has no limit on the number of files, and needs no project. Filter it by name or folder, and click a file to open
+it in VS Code. It is kept from the moment this version is installed, whether or not API Workbench is open; Markdown files that were in a workspace's Recent
+Files then are listed under *Earlier*, without a date. A Markdown preview opened without the file's text isn't listed.
+
 **Shift Shift elsewhere in VS Code:** it is left alone there, as keymaps such as IntelliJ's use it. To have it open this search from
 any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiWorkbench.searchEverywhere" }`.
 
@@ -77,7 +82,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
 - **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there.
-- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch) runs on Amazon Bedrock in your company's own AWS
+- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, why a Batch job failed, setting up the app by asking) runs on Amazon Bedrock in your company's own AWS
   account, never at Anthropic, and is off until you set it up on its page. With a private address filled in (AWS PrivateLink, reached
   through your network or VPN) it uses only that. Without one, what you ask about goes over the internet, encrypted, to Amazon's public address.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
@@ -135,6 +140,8 @@ This project doesn't copy the app. It depends on the `api-workbench` package, pi
   reports the pages the app has now, and has it open the one that was picked. A new page in the app has to be added to `SECTIONS`; a test
   fails if one is missing.
 - **Recent Files:** `host/recentfiles.js` follows VS Code's tabs and keeps the paths in the workspace's own state.
+- **Markdown history:** `host/mdhistory.js` follows every window's tabs and adds a line per opened file to `md-history.jsonl` in the data folder, also before
+  the backend runs. The page is the app's; a file picked on it opens in VS Code (`host/desktoponly.js`).
 - **Edited by Claude:** the app's `main/claudeedits.js` reads Claude Code's session files, on from where it stopped, and `host/editedfiles.js`
   shows the list. Neither needs the backend. The files' format is internal to Claude Code: a new version can change it.
 - **The backend:** the app's `main/*.js` modules run in the extension host and register on `host/ipc.js` instead

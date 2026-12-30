@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Set things up by asking Claude:** in Claude chat, write what you want, such as "add our Liquibase changelog" or "run the smoke test every weekday
+  morning". Claude shows what it would add or change on a card, and nothing changes until you press its button. You can edit it first, and *Undo*
+  takes it back until you close API Workbench's tab. Claude can't delete anything this way, or set a password. It is sent the names, commands and
+  file paths of the project's setup, not its passwords; *Settings → What Claude is sent* leaves it out.
+- **Find the cause** of a failed job, on the *AWS Batch* page: one page with the errors in its log grouped by cause, the database rows they name and what
+  sets those apart, and the commits that were new in that run, rated *likely*, *possible* or *unlikely* by the lines they changed. Claude can write up
+  the cause and how sure it is, only when you ask; row values are left out unless you tick them. It only reads, and works without a project.
+- **Morning,** first in *Work*: one screen for the start of the day, for all your projects. It lists the AWS Batch jobs, GitLab pipelines and schedules that
+  failed since 17:00 on the last working day, the merge requests that wait for your review, your Rally stories and your to-dos. It is in front the first
+  time you open API Workbench each day, and never opens by itself over a file; its menu turns that off. It only reads from services you have connected.
+- Web links in Markdown files and in the terminal page open now; before, clicking them did nothing in VS Code.
+- **From a Rally ticket to its merge request:** four steps across a ticket's page. Make or pick its branch, run your tests and see which failed, have
+  Claude hold the acceptance criteria against the branch, and write the merge request's title and description. *Push and open in GitLab* then opens
+  GitLab's page in your browser with it filled in, and you press *Create* there. After that the step shows its pipeline and approval. Nothing is
+  changed in Rally or GitLab by the extension; it pushes your branch only when you press the button.
 - **Alerts,** on the Dashboard: a message when an AWS Batch job or a GitLab pipeline you watch fails, or a schedule's run, with a button that opens it. Add one
   from the *AWS Batch* or *GitLab* page or with *+ Alert*. They work for each project and without one, look once a minute while VS Code is open, also with API
   Workbench's tab closed, and only read. You are told when the AWS sign-in has expired and nothing is watched, and again of what failed meanwhile once you sign in.
@@ -14,6 +29,9 @@
   are still only read, so the app never creates an index itself. Also for the queries that Claude writes, and without a project.
 - **Customize a Rally ticket's page:** the new *Customize* button shows, hides and moves its fields and sections, and adds your workspace's other fields,
   custom ones too. The choices hold for every story, defect and task and stay on your computer. Nothing is changed in Rally.
+- **Markdown history,** in *Code*: a page with every Markdown file you opened, from any folder and workspace and with no project needed, by day with the times or
+  by file with how often. Nothing drops off by itself. Files opened in the desktop app are in it too when the data is shared. It starts counting with this
+  version; Markdown files already in Recent Files are listed without a date.
 
 ## 0.6.0
 
