@@ -22,6 +22,13 @@
   const query = document.currentScript?.dataset.query || '';
   history.replaceState(null, '', location.href.split(/[?#]/)[0] + (query ? '?' + query : ''));
 
+  // window.open does nothing in a webview, but VS Code opens a link that is clicked. (host/browser.js isn't asked: as for the page's own links.)
+  window.open = (url) => {
+    if (!/^https?:/i.test(url)) return null;
+    const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' });
+    document.body.append(a); a.click(); a.remove(); return null;
+  };
+
   // The side panel's iframe asks for tools.html by URL, which VS Code doesn't serve to a frame inside a webview. So it
   // starts as VS Code itself starts this page: from the same empty document (its address names the webview, which is
   // how VS Code knows whose files are asked for), with the page then written into it. The page's text is the copy

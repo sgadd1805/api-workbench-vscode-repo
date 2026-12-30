@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Morning,** first in *Work*: one screen for the start of the day, for all your projects. It lists the AWS Batch jobs, GitLab pipelines and schedules that
+  failed since 17:00 on the last working day, the merge requests that wait for your review, your Rally stories and your to-dos. It is in front the first
+  time you open API Workbench each day, and never opens by itself over a file; its menu turns that off. It only reads from services you have connected.
+- Web links in Markdown files and in the terminal page open now; before, clicking them did nothing in VS Code.
 - **From a Rally ticket to its merge request:** four steps across a ticket's page. Make or pick its branch, run your tests and see which failed, have
   Claude hold the acceptance criteria against the branch, and write the merge request's title and description. *Push and open in GitLab* then opens
   GitLab's page in your browser with it filled in, and you press *Create* there. After that the step shows its pipeline and approval. Nothing is
