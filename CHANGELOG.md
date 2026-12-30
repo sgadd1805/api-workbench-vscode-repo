@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Wait for an AWS Batch job in a pipeline:** put an *AWS Batch job* step between a script's `before` and `after` steps. Press Run, start the job in AWS
+  when the pipeline says so, and the `after` step runs by itself once the job has succeeded. A job that fails stops the pipeline with its exit code and
+  reason. The step shows the job's state and follows its log, and waits for you when the AWS sign-in expires meanwhile. It only reads from AWS: it can't
+  start or stop a job. It works without a project too.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
