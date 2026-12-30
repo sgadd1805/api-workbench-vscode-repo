@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Compare tables, a new step in pipelines:** check that two tables, or two saved queries, have the same rows, such as what an old and a new version
+  of a job wrote. Say which columns match the rows, which may differ, and which rows count. The result lists each value that isn't the same. The
+  database is only read, and it works without a project.
 - **Scripts that wait or change data, in pipelines:** an imported script that waits for something, or puts things back when it ends, gets no time limit
   (it was ended after 10 minutes). Your saved connections only read, so a script that tries to change data over one is now ended there and fails, where
   it could go on without its change and pass. A step's settings say when the script has SQL that changes data.
