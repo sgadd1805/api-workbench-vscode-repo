@@ -152,3 +152,10 @@ test('the search asked for by VS Code\'s command opens once the app is drawn', (
   w.barDrawn(); w.barDrawn();
   assert.deepEqual(w.dispatched, ['app:search-everywhere']);
 });
+
+test('window.open, which a webview ignores, becomes a click on a link; only for web addresses', () => {
+  const w = page(), clicked = [];
+  w.document.createElement = () => ({ click() { clicked.push([this.href, this.target, this.rel]); }, remove() {} }); w.document.body = { append() {} };
+  assert.equal(w.open('https://gitlab.example/shop/orders', '_blank', 'noopener'), null); w.open('file:///etc/passwd'); w.open('command:x');
+  assert.deepEqual(clicked, [['https://gitlab.example/shop/orders', '_blank', 'noopener']]);
+});
