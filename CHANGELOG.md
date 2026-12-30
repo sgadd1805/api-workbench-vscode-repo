@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Scripts that start work in AWS ask first:** a pipeline's *Shell script* step that submits an AWS Batch job, or starts or stops other work in AWS, runs
+  only after your yes. If the script has a dry run, that comes first and is shown with the question. Any other script can be set to ask too. Schedules
+  and Claude can't run one that asks. The submitted job's ID stays with the run and opens on the *AWS Batch* page.
 - **Scripts that wait or change data, in pipelines:** an imported script that waits for something, or puts things back when it ends, gets no time limit
   (it was ended after 10 minutes). Your saved connections only read, so a script that tries to change data over one is now ended there and fails, where
   it could go on without its change and pass. A step's settings say when the script has SQL that changes data.
