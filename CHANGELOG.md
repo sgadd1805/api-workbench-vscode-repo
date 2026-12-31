@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Compare the schemas of two databases,** on the *Database* page: choose two connections, such as test and preprod, and see which tables, columns, indexes,
+  constraints, views and enum types differ. Choose your Liquibase changelog too, and each difference says why: a change that ran on one and not yet on the other,
+  one that was edited after it ran, or none, so it may have been made by hand. Click a difference to read the change behind it. The schemas can have
+  different names. Only the structure is read, never rows, nothing is changed, and it works without a project.
+
 ## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
