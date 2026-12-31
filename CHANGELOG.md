@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **JUnit test from a request:** *Code ▾ → JUnit test…* turns a saved request and its checks into a JUnit 5 test class, to copy or to save with your
+  project's tests. Assertions and script tests, Postman's too, become JUnit assertions; one that can't be turned into Java is listed and left as a
+  `TODO`. Passwords and tokens never go into the code: the test reads them from environment variables.
+
 ## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
