@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **GitLab:** the merge requests page starts with your own open ones. Choose *Everyone's* above the list, or press *Show everyone's* when you have none.
+
 ## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
