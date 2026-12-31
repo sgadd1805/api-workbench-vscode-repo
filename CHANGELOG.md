@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Test coverage of your changes:** *Compare branches* marks the changed lines that no test runs, and the ones that are only partly tested, from the JaCoCo
+  report of your Maven or Gradle build. *Run the tests with coverage…* makes one without changing your build files. A Rally ticket's *Tests* step
+  lists the untested lines before you open the merge request. *Compare branches* also works without a project now.
+
 ## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
