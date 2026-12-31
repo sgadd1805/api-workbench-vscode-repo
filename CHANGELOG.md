@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **End of day,** on the *Morning* page: what you did today, or on the last working day, as a summary for a standup. It lists your commits, the merge
+  requests you opened, your Rally stories, recorded runs of tasks and pipelines, and the to-dos you ticked off, for all your projects and the open folder. Untick
+  what doesn't belong, add what it can't know, and *Copy*. Claude can write it shorter, only when you press the button, and *See what's sent* shows
+  exactly what goes out. It only reads, and posts nothing.
+
 ## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
