@@ -87,6 +87,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   account, never at Anthropic, and is off until you set it up on its page. With a private address filled in (AWS PrivateLink, reached
   through your network or VPN) it uses only that. Without one, what you ask about goes over the internet, encrypted, to Amazon's public address.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
+  The *Claude Code setup* page reads and changes Claude Code's own files there (`~/.claude`, `~/.claude.json` and the project's), only as you ask, and sends nothing. *Write it with Claude…* on it is part of the chat.
   Its setup can take the AWS profile, address and model from Claude Code's `settings.json`, only when you press the button for it.
 
 There is no telemetry: nothing is sent anywhere you haven't pointed it at.

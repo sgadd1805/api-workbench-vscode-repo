@@ -7,6 +7,10 @@
   service, and loops that keep the processor busy. Click a line of your code to open it. The service goes on running. For one in Docker or on a server, give its
   Spring Boot Actuator address; a dump you already have can be opened or pasted. Claude can explain it, once Claude chat is set up and only when you press
   the button. Needs a JDK, not only a JRE. Works without a project.
+- **Claude Code setup,** in the *Claude* group: see and change what Claude Code works with on this computer, yours and each project's. Skills, slash commands,
+  subagents, `CLAUDE.md` files and rules, hooks, MCP servers, plugins, permissions and settings files are on one page. Turn a skill or a server off, change
+  when a skill is used, make a new one, or approve a server from a project's `.mcp.json` after seeing its whole command. Keys and tokens stay hidden until you
+  press *Show*. Changes to settings have *Undo*, and a file that changed meanwhile isn't written over. Nothing is sent, unless you ask Claude to write a skill for you.
 
 ## 0.7.0
 
