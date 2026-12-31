@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
   get a tab. When the file names another environment's schema, a line says so and your connection's is read instead, unless you choose otherwise. Rows that
