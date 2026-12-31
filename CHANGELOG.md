@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
+  wasn't started here, and says what is stuck: deadlocks, locks and who holds them, an empty connection pool and who uses it, waits for a database or another
+  service, and loops that keep the processor busy. Click a line of your code to open it. The service goes on running. For one in Docker or on a server, give its
+  Spring Boot Actuator address; a dump you already have can be opened or pasted. Claude can explain it, once Claude chat is set up and only when you press
+  the button. Needs a JDK, not only a JRE. Works without a project.
+
 ## 0.7.0
 
 - **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
