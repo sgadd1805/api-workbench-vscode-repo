@@ -23,6 +23,9 @@ Data, Work, Claude and More. Picking a page opens it in the app's tab, and its g
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden pages, counts and which page is open.
 
+**Projects** (in *Work*) lists every project with its code folder, branch, tasks and latest run. Open a row to start or stop tasks, open a run or switch to
+that project.
+
 **Dashboard** runs tasks and pipelines at the times you choose, and shows your data in panels: saved queries as numbers, tables or charts, flagged log
 lines, request results and task states. Schedules run only while VS Code or the desktop app is open. With API Workbench's tab closed, one that is due
 opens the tab behind the file you are editing, because the app's page is what runs it. It waits for a
@@ -34,7 +37,8 @@ one of them shows it. VS Code has no system notifications for extensions, so whi
 sign-in expires you are told that nothing is watched until you sign in again.
 
 **Obsidian vault** (in *Work*) connects the folder of an Obsidian vault. You can read, search and edit its notes, and run the SQL blocks in them, read-only, on a
-Postgres connection you have saved. A query runs only when you press **Run**. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
+Postgres connection you have saved. A query runs only when you press **Run**. `dataview` blocks (`TABLE`, `LIST`, `TASK`, `CALENDAR`) show their results; `dataviewjs`
+stays text. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
 
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
@@ -79,13 +83,15 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   A message played as tones (**Play Text as Sound**) is decoded there the same way.
 - **The speakers**, only while **Play Text as Sound** plays.
 - **The network**: the requests you send, to the hosts you choose. Servers it can run (mock server, proxy,
-  OpenTelemetry receiver, MCP server) run only when you start them, and listen only on this computer, unless you
+  OpenTelemetry receiver, MCP server, and the one that refuses addresses for a task limited by *What runs may reach*) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
-- **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there.
-- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, why a Batch job failed, setting up the app by asking, running your tasks and pipelines by name or tag) runs on Amazon Bedrock in your company's own AWS
+- **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there. One look has an effect: AWS counts it as a receive when you look at the messages of an SQS dead-letter queue, so you are asked first.
+- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, a QA test plan for one, why a Batch job failed, why a Java service hangs, setting up the app by asking, running your tasks and pipelines by name or tag) runs on Amazon Bedrock in your company's own AWS
   account, never at Anthropic, and is off until you set it up on its page. With a private address filled in (AWS PrivateLink, reached
   through your network or VPN) it uses only that. Without one, what you ask about goes over the internet, encrypted, to Amazon's public address.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
+  The *Claude Code setup* page reads and changes Claude Code's own files there (`~/.claude`, `~/.claude.json` and the project's), only as you ask, and sends nothing. *Write it with Claude…* on it is part of the chat.
+  The *Knowledge* page, once you turn it on, keeps a searchable copy of what was said in those sessions in the extension's data folder, without the passwords and tokens it recognises. It isn't encrypted, and nothing of it is sent. It needs VS Code 1.101 or newer.
   Its setup can take the AWS profile, address and model from Claude Code's `settings.json`, only when you press the button for it.
 
 There is no telemetry: nothing is sent anywhere you haven't pointed it at.

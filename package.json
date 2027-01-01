@@ -2,7 +2,7 @@
   "name": "api-workbench-vscode",
   "displayName": "API Workbench for VS Code",
   "description": "API Workbench inside VS Code: build, send and debug HTTP, GraphQL, gRPC, WebSocket and SSE requests against your own services.",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "publisher": "sgadd1805",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
@@ -112,6 +112,11 @@
         "icon": "$(close)"
       },
       {
+        "command": "apiWorkbench.runQuery",
+        "title": "Run Query",
+        "category": "API Workbench"
+      },
+      {
         "command": "apiWorkbench.clearRecentFiles",
         "title": "Clear Recent Files",
         "category": "API Workbench",
@@ -124,7 +129,8 @@
         { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" },
         { "command": "apiWorkbench.openClaudeEdit", "when": "false" },
         { "command": "apiWorkbench.openRecentFile", "when": "false" },
-        { "command": "apiWorkbench.forgetRecentFile", "when": "false" }
+        { "command": "apiWorkbench.forgetRecentFile", "when": "false" },
+        { "command": "apiWorkbench.runQuery", "when": "false" }
       ],
       "view/title": [
         { "command": "apiWorkbench.openTools", "when": "view == apiWorkbench.home", "group": "1_windows@1" },
@@ -228,7 +234,7 @@
     "package": "vsce package --readme-path MARKETPLACE.md"
   },
   "dependencies": {
-    "api-workbench": "github:sgadd1805/api_workbench#5e0ee0a3af324afbc46aaccd091a7f6371a365d5"
+    "api-workbench": "github:sgadd1805/api_workbench#1ebb6e4bf9cb1109401f8c4f37c37e0405e953e2"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"
