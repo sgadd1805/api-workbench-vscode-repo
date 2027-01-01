@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Job schedules,** a new page under *Data*: see when AWS next starts each job, in your own time zone. It warns when a run that is going now will probably
+  overlap the next start, going by how long the job usually takes. A pipeline script that submits AWS Batch jobs says so in its question when AWS starts the same
+  job soon, and a preflight check can have a rule for it, which warns unless you let it block. "Soon" is 60 minutes until you change it, on the page or as
+  `closeMinutes` in `api-client.json`. AWS is only read. Your role needs `scheduler:ListSchedules`, `scheduler:GetSchedule`, `events:ListRules`,
+  `events:ListTargetsByRule` and `batch:ListJobs`; the page names the one that is missing and has a policy to copy. Works without a project.
+
 ## 0.8.0
 
 - **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
