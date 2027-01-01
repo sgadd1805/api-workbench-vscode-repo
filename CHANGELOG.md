@@ -6,6 +6,10 @@
   of it is in there. Commits that were cherry-picked, squashed or undone again are recognised, and where one was picked with changes you see which lines differ.
   For the missing ones it lists the Liquibase changesets and the settings they need, and points out a setting that has no value in any file. Secrets are compared
   but not shown. Your branches are never changed: *Copy the cherry-pick command* is there for you to run. Works without a project.
+- **Check permissions,** on the *Database* page: what a role, such as your service's login, may do with each table, view and sequence, side by side for two to
+  eight Postgres connections. What it lacks in one and has in another stands out, and so does a sequence it can't use although it inserts into the table.
+  Click a row to see why it matters and copy the `GRANT` that would fix it. Nothing is ever granted or changed, and no rows are read. Works without a project.
+- **Setup as JSON** shows and changes schema comparisons too, which it left out.
 - **Job schedules,** a new page under *Data*: see when AWS next starts each job, in your own time zone. It warns when a run that is going now will probably
   overlap the next start, going by how long the job usually takes. A pipeline script that submits AWS Batch jobs says so in its question when AWS starts the same
   job soon, and a preflight check can have a rule for it, which warns unless you let it block. "Soon" is 60 minutes until you change it, on the page or as
