@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Job result:** a job can end with exit code 0 though some records failed. In a task's settings, say where its log has the totals and set a limit, such as
+  *failed is at most 0*. A run over it is marked failed, also in pipelines, schedules and for Claude, and its totals are kept with a recorded run. *Pick from the
+  log…* lists the numbers of the last run. A total that never comes fails the run too, unless you say it may be missing. A pipeline's *Shell script* step has the
+  same under *More checks*.
 - **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
   wasn't started here, and says what is stuck: deadlocks, locks and who holds them, an empty connection pool and who uses it, waits for a database or another
   service, and loops that keep the processor busy. Click a line of your code to open it. The service goes on running. For one in Docker or on a server, give its
