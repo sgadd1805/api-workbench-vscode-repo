@@ -3,10 +3,12 @@
 // (main/meetings.js), which needs the microphone and the computer's sound that VS Code gives no webview. And its updates
 // (main/update.js): VS Code updates this extension. The pages call them, so they are answered here instead. And the folders open in VS Code.
 const path = require('path');
+const Module = require('module');
 
 const UPSTREAM = path.dirname(require.resolve('api-workbench/package.json'));
 
 const NO_MEETINGS = 'Meetings can only be recorded, played and written down in the desktop app: VS Code doesn\'t give extensions the microphone or the computer\'s sound.';
+const NO_SQLITE = 'Knowledge needs VS Code 1.101 or newer: older ones come without the database that it searches with.';
 // preload.js puts these channels' names together from 'meeting-' and one of these.
 const MEETING = ['arm', 'start', 'disarm', 'write', 'finish', 'list', 'rename', 'remove', 'read', 'reveal', 'export',
   'textbegin', 'textpart', 'textsound', 'textwrite', 'textend', 'textread'];
@@ -29,6 +31,8 @@ function register(ipc, vscode, { main }) {
     try { await vscode.workspace.fs.stat(uri); } catch { return { ok: false, error: `${path.basename(uri.fsPath)} is no longer there.` }; }
     try { await vscode.commands.executeCommand('vscode.open', uri); return { ok: true }; } catch (err) { return { ok: false, error: err.message }; }
   });
+  // The Node.js that older versions of VS Code run extensions with has no SQLite. What was kept can still be deleted there.
+  ipc.wrap('knowledge', (fn) => (e, args) => (args?.op === 'clear' || Module.isBuiltin('node:sqlite') ? fn(e, args) : { ok: false, error: NO_SQLITE }));
   for (const channel of UPDATE_CHANNELS) ipc.handle(channel, () => null); // null: no updater here
   for (const channel of MEETING_CHANNELS) ipc.handle(channel, () => ({ ok: false, error: NO_MEETINGS }));
 }

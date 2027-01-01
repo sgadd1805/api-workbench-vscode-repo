@@ -11,9 +11,9 @@ const { createPanels } = require('./panels');
 const { guardDesktopMcp } = require('./sync');
 
 const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
-  'projectfiles', 'obsidian', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'mdhistory', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
+  'projectfiles', 'obsidian', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'mdhistory', 'settingscheck', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
   'dbsnapshots', 'runs', 'timeline', 'tasks', 'pipelines', 'schedules', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'threaddump', 'gitlab', 'rally', 'aws', 'alerts', 'chat', 'sessions',
-  'otel', 'backup', 'timings', 'mcp', 'audio', 'dictate', 'claudesetup'];
+  'otel', 'backup', 'timings', 'mcp', 'audio', 'dictate', 'claudesetup', 'knowledge'];
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
 //            cipher (host/desktop.js's, when userDataDir is the desktop app's folder), onBar (host/panels.js) }
@@ -33,6 +33,7 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   const mcp = shared ? guardDesktopMcp(ipc, userDataDir) : null;
   const winMod = require('api-workbench/main/windows.js');
   const { windows, alive } = winMod;
+  const { knowledge } = require('api-workbench/main/knowledge.js'); // its worker thread would keep the process running
 
   const openMain = () => { if (alive(windows.main)) windows.main.focus(); else winMod.openMainWindow(); return windows.main; };
   // Its tab opened by itself, for a schedule (host/schedule.js): the file that was being edited stays in front.
@@ -55,7 +56,7 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   // A channel called as the main page would call it (for commands such as Open Tools).
   const invoke = (channel, ...args) => ipc.invoke({ sender: windows.main?.webContents, senderFrame: { url: '' } }, channel, args);
   // → a promise: the last save is on disk
-  const stop = () => { terminal.dispose(); return mcp ? mcp.around(quit) : quit(); };
+  const stop = () => { terminal.dispose(); knowledge().close(); return mcp ? mcp.around(quit) : quit(); };
   return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openBehind, openSection, openSearch, invoke, stop };
 }
 
