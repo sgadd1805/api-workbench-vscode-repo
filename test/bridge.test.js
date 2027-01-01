@@ -153,6 +153,18 @@ test('the search asked for by VS Code\'s command opens once the app is drawn', (
   assert.deepEqual(w.dispatched, ['app:search-everywhere']);
 });
 
+test('a @Query picked in the editor opens once the app is drawn and no dialog is open', () => {
+  const bar = {}; let modal = false;
+  const w = page({ bar, modal: () => modal }), query = { file: '/code/OrderRepository.java', line: 12, text: null, show: '' };
+  w.deliver({ type: 'query', query });
+  assert.deepEqual(w.dispatched, []);
+  modal = true; bar.drawn = true; w.barDrawn();
+  assert.deepEqual(w.dispatched, []);
+  modal = false; w.barDrawn(); w.barDrawn();
+  assert.equal(w.dispatched.length, 1);
+  assert.deepEqual([].concat(w.dispatched[0])[0], 'app:run-query');
+});
+
 test('window.open, which a webview ignores, becomes a click on a link; only for web addresses', () => {
   const w = page(), clicked = [];
   w.document.createElement = () => ({ click() { clicked.push([this.href, this.target, this.rel]); }, remove() {} }); w.document.body = { append() {} };
