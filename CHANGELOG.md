@@ -104,6 +104,10 @@
 - **Compare tables, a new step in pipelines:** check that two tables, or two saved queries, have the same rows, such as what an old and a new version
   of a job wrote. Say which columns match the rows, which may differ, and which rows count. The result lists each value that isn't the same. The
   database is only read, and it works without a project.
+- **Compare the schemas of two databases,** on the *Database* page: choose two connections, such as test and preprod, and see which tables, columns, indexes,
+  constraints, views and enum types differ. Choose your Liquibase changelog too, and each difference says why: a change that ran on one and not yet on the other,
+  one that was edited after it ran, or none, so it may have been made by hand. Click a difference to read the change behind it. The schemas can have
+  different names. Only the structure is read, never rows, nothing is changed, and it works without a project.
 
 ## 0.7.0
 

@@ -153,6 +153,12 @@ test('pipelines: a script gets variables, a connection and typed values, and wha
   assert.ok(seen().includes('[x y|db.example.test|-c default_transaction_read_only=on|typed]'), seen()); assert.match(seen(), /no answer/);
 });
 
+test('schema comparison: reaches the app, which answers what is wrong', async () => {
+  const one = { name: 'test', host: 'db.example.test', port: '5432', database: 'shop', user: 'reader', schema: 'public' };
+  const r = await fake.invoke(main, 'schema-compare', { id: 'c1', first: one, second: { ...one, name: 'again' }, changelog: null, ignore: '' });
+  assert.equal(r.value.ok, false); assert.match(r.value.error, /same schema of the same database/);
+});
+
 test('pipelines: the Compare tables step reaches the app, which answers what is wrong', async () => {
   const r = await fake.invoke(main, 'db-compare-tables', { id: 'c1', connection: { host: 'db.example.test', database: 'shop', user: 'reader', schema: 'public' }, left: { name: 'orders; x' }, right: { name: 'new_orders' }, keys: ['id'], ignore: [], where: '', rows: '', vars: {} });
   assert.deepEqual([r.value.ok, /isn't the name of a table/.test(r.value.error)], [false, true], JSON.stringify(r));
