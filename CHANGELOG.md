@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Preflight checks can look at AWS Batch:** *+ AWS rule* in a check on the *Database* page asks whether the job queue is on, whether its compute environments
+  can take jobs, and whether the newest version of the job has the number or image tag you expect. A rule blocks the start or warns. A check can have
+  database rules, AWS rules or both. AWS is only read, with the sign-in of the *AWS Batch* page; when it can't be asked, the start is blocked. Your role needs
+  `batch:DescribeJobQueues`, `batch:DescribeComputeEnvironments` and `batch:DescribeJobDefinitions`. Works without a project.
+- **A Preflight step in pipelines** goes on only if a check isn't blocked, so a script that starts a job can be guarded too.
 - **Fake services can answer by request:** *Only when…* limits a scenario's line or a response to some requests, by a part of the address, a query parameter, a
   header, a body field or the body's text. Customer 2 can fail while everyone else succeeds, or get data of their own. The request list says which condition applied.
 - **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
