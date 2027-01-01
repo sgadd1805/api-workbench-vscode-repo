@@ -34,6 +34,11 @@
   table, for your environments side by side. It marks which one wins, and lists what is missing, what differs and what the code no longer reads. Click a
   setting to see where each value comes from and open that line. Passwords, keys and tokens are compared but never shown. Files and the database are only
   read, and no value is saved. Variables set only on a server aren't seen. Works without a project.
+- **What runs may reach,** on a task or pipeline: list the addresses a run may connect to, such as your fakes and a local database. Anything else is refused,
+  and the task's *Blocked* tab lists it with the setting it comes from, so a forgotten setting can't call the real service. Works for Java 8 and later, and for
+  programs that follow the proxy variables, such as curl, git and the AWS CLI, with no administrator rights and no change in your code. What can't be blocked,
+  such as AWS's CRT client or Windows PowerShell 5, is watched about once a second and by default ends the run, but some data may have been sent by then.
+  Programs in Docker, in WSL or on other computers aren't seen. Works without a project.
 
 ## 0.7.0
 
