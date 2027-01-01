@@ -15,6 +15,8 @@
   job soon, and a preflight check can have a rule for it, which warns unless you let it block. "Soon" is 60 minutes until you change it, on the page or as
   `closeMinutes` in `api-client.json`. AWS is only read. Your role needs `scheduler:ListSchedules`, `scheduler:GetSchedule`, `events:ListRules`,
   `events:ListTargetsByRule` and `batch:ListJobs`; the page names the one that is missing and has a policy to copy. Works without a project.
+- **More in `api-client.json` and *Setup as JSON*:** QA test plans, the folder of meeting notes, test coverage commands, what a recorded meeting takes, the order of
+  the Projects page, documents in the Swagger viewer, epics of stories, how you sign in to AWS, and the connection a note's queries run on.
 - **Fixed:** *Setup as JSON* and Claude's proposed changes failed for a pipeline with an *AWS Batch job* step.
 
 ## 0.8.0
