@@ -94,6 +94,10 @@
 - **Compare two pipeline runs:** a finished run says what changed since the run before: which steps, script checks (`PASS`, `WARN` and `FAIL` lines),
   requests and tests newly fail or warn, which checks are no longer reported, and what got better. *Compare…* lists them and lets you choose another of
   the runs that are kept, and *Save report…* includes the comparison. Works without a project.
+- **Wait for an AWS Batch job in a pipeline:** put an *AWS Batch job* step between a script's `before` and `after` steps. Press Run, start the job in AWS
+  when the pipeline says so, and the `after` step runs by itself once the job has succeeded. A job that fails stops the pipeline with its exit code and
+  reason. The step shows the job's state and follows its log, and waits for you when the AWS sign-in expires meanwhile. It only reads from AWS: it can't
+  start or stop a job. It works without a project too.
 
 ## 0.7.0
 
