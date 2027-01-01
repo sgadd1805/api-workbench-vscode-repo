@@ -84,6 +84,9 @@
 - **Test coverage of your changes:** *Compare branches* marks the changed lines that no test runs, and the ones that are only partly tested, from the JaCoCo
   report of your Maven or Gradle build. *Run the tests with coverage…* makes one without changing your build files. A Rally ticket's *Tests* step
   lists the untested lines before you open the merge request. *Compare branches* also works without a project now.
+- **QA test plan from a Rally story:** on a story's or defect's page, Claude drafts a test plan from the acceptance criteria, and from what your branch
+  changes when there is one. Read it, change it and save it as a note in your Obsidian vault. It can follow a template or a plan you already have there.
+  Claude lists what it wasn't sure about, and a note that is there is only replaced when you say so. Nothing is written to Rally. Works without a project.
 
 ## 0.7.0
 
