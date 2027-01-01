@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Automatic cleanup,** on the *Stored data* page: choose how many recorded runs, pipeline runs and database snapshots to keep, and for how long. Off until you
+  turn it on, and *See what would be deleted…* lists every one before you agree. After that it runs when the extension opens and after each run. *Pin* a run or a
+  snapshot to keep it for good. The latest run of a task or pipeline, its latest run that worked, and runs still going always stay. Shared with the desktop app
+  when both use the same data.
 - **Job result:** a job can end with exit code 0 though some records failed. In a task's settings, say where its log has the totals and set a limit, such as
   *failed is at most 0*. A run over it is marked failed, also in pipelines, schedules and for Claude, and its totals are kept with a recorded run. *Pick from the
   log…* lists the numbers of the last run. A total that never comes fails the run too, unless you say it may be missing. A pipeline's *Shell script* step has the
