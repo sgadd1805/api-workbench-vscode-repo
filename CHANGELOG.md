@@ -91,6 +91,9 @@
   requests you opened, your Rally stories, recorded runs of tasks and pipelines, and the to-dos you ticked off, for all your projects and the open folder. Untick
   what doesn't belong, add what it can't know, and *Copy*. Claude can write it shorter, only when you press the button, and *See what's sent* shows
   exactly what goes out. It only reads, and posts nothing.
+- **Compare two pipeline runs:** a finished run says what changed since the run before: which steps, script checks (`PASS`, `WARN` and `FAIL` lines),
+  requests and tests newly fail or warn, which checks are no longer reported, and what got better. *Compare…* lists them and lets you choose another of
+  the runs that are kept, and *Save report…* includes the comparison. Works without a project.
 
 ## 0.7.0
 
