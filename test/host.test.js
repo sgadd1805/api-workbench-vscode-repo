@@ -220,6 +220,14 @@ test('speaking to the Claude chat: ffmpeg listens, a Whisper on this computer wr
   assert.match((await fake.invoke(main, 'dictate-listen', {})).error, /Refused/);
 });
 
+test('finding the Whisper on this computer: its program and model, ready to be tried', { skip: process.platform === 'win32' }, async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'whisper-home-')), { HOME } = process.env; process.env.HOME = home;
+  t.after(() => { process.env.HOME = HOME; fs.rmSync(home, { recursive: true, force: true }); });
+  const program = path.join(home, 'whisper.cpp', 'whisper-cli'), model = path.join(home, 'ggml-base.en.bin'); fs.mkdirSync(path.dirname(program)); fs.writeFileSync(program, '', { mode: 0o755 }); fs.writeFileSync(model, '');
+  const { value } = await fake.invoke(main, 'whisper-find', { language: 'en-US' });
+  assert.ok(value.ready.some((x) => x.settings.program === program && x.settings.model === model && x.settings.language === 'en'), JSON.stringify(value));
+});
+
 test('speaking to the Claude chat: a message played as tones is decoded, without a Whisper', { skip: process.platform === 'win32' }, async (t) => {
   const { encodeMessage } = require('api-workbench/main/audiomodem.js'), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-bin-')), PATH = process.env.PATH;
   const x = encodeMessage(Buffer.from('Why is it slow?'), { baud: 400 }), pcm = Buffer.alloc(Math.floor(x.length / 3) * 2); for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(x[i * 3 + 1] * 12000), i * 2);
