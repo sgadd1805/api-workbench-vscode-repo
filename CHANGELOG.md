@@ -5,6 +5,91 @@
 - **QA test plan from a Rally story:** on a story's or defect's page, Claude drafts a test plan from the acceptance criteria, and from what your branch
   changes when there is one. Read it, change it and save it as a note in your Obsidian vault. It can follow a template or a plan you already have there.
   Claude lists what it wasn't sure about, and a note that is there is only replaced when you say so. Nothing is written to Rally. Works without a project.
+- **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
+  there. Names and values are suggested while you type. *Review changes…* lists what your edits add, change and remove; untick what you don't want, and *Undo*
+  takes it all back. What you take out of the text is removed. Passwords, tokens and secret values stay out of it.
+- **`api-client.json` covers more:** schedules, alerts, the dashboard, the settings check, to-dos, repeat runs, GitLab and Rally servers (without their tokens)
+  and nearly all of the app's own settings. New limits of automatic cleanup wait on the *Stored data* page until you have seen what they would delete.
+- **Automatic cleanup,** on the *Stored data* page: choose how many recorded runs, pipeline runs and database snapshots to keep, and for how long. Off until you
+  turn it on, and *See what would be deleted…* lists every one before you agree. After that it runs when the extension opens and after each run. *Pin* a run or a
+  snapshot to keep it for good. The latest run of a task or pipeline, its latest run that worked, and runs still going always stay. Shared with the desktop app
+  when both use the same data.
+- **Preflight checks can look at AWS Batch:** *+ AWS rule* in a check on the *Database* page asks whether the job queue is on, whether its compute environments
+  can take jobs, and whether the newest version of the job has the number or image tag you expect. A rule blocks the start or warns. A check can have
+  database rules, AWS rules or both. AWS is only read, with the sign-in of the *AWS Batch* page; when it can't be asked, the start is blocked. Your role needs
+  `batch:DescribeJobQueues`, `batch:DescribeComputeEnvironments` and `batch:DescribeJobDefinitions`. Works without a project.
+- **A Preflight step in pipelines** goes on only if a check isn't blocked, so a script that starts a job can be guarded too.
+- **The GitLab build of an AWS Batch run:** when a job's image has a build number in its tag, such as `orders:build-4821`, the *AWS Batch* page shows that build's
+  commit, branch and time, and the commits since the last good run. *Find the cause* can go by it too. Set it up once for each job name; it is tried on the open
+  job before you save. Only the GitLab you connected is asked, and only read. Works without a project.
+- **Repeat a task with different options,** in the *Runs* tab of *Tasks & logs*: choose the options to try, such as other arguments, JVM options, a Spring
+  profile or a variable, and how many times to run each. They run one after another, and one table shows times, error lines and totals side by side. A
+  task you choose can put the data back before each run. With a snapshot set, everything stops when a run would start from other rows than the first,
+  and the changed rows are shown. Works without a project.
+- **Folder and branch below each Claude chat:** the last line names the code folder of the chat's project and its Git branch, so chats about different worktrees
+  are easy to tell apart. It follows when you switch branches, also in a terminal. Without a project it's the folder open in VS Code.
+- **Run a Spring `@Query`:** *Run query* above each `@Query` in a Java file opens it beside your code. Fill in its values and see the rows, its SQL, or why it is slow.
+  Queries that use Java class names are put into SQL by your project's own Hibernate, so the project has to be compiled and a JDK has to be there; *Build the
+  project* does that with your Maven or Gradle. Queries that change data are never run: *Show rows it would change* lists them, with each new value beside the
+  old one. *Queries in code* on the *Database* page lists all of a folder's. Works without a project.
+- **S3 files,** in *Data*: go through your buckets and folders, read the start of a file (CSV as a table, JSON set out, gzipped ones too) and download a whole one.
+  Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
+- **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
+  themselves are shown for dead-letter queues only, and you are asked before each look, because AWS adds 1 to a message's receive count when it is looked at.
+- **DynamoDB,** in *Data*: find a table's items by key, in the table or one of its indexes, 50 at a time, and see each as JSON. *Show 25 items* gives a first look when you
+  don't know a key. Read-only, and it never reads a whole table, because that can slow down the programs that use it.
+- **Local AWS,** in *Run*: start a stand-in for AWS on this computer with one button, and have the queues, topics, DynamoDB tables, S3 buckets, secrets and
+  parameters your program needs created in it, with test data from your files. Names your code uses are offered for the list. Tasks you choose get its address and
+  made-up keys instead of your AWS sign-in, and don't start without it; the S3, SQS and DynamoDB pages can look inside. You download the stand-in yourself: Floci
+  (one file, no Docker) or moto (Python). Nothing is sent to AWS for it. Batch jobs and Lambda functions don't really run in it, and programs with the older AWS
+  library for Java (1.x) ignore it, which the page warns about.
+- **Up to six tabs side by side,** instead of two: drag a tab to the right part of a side to open a new one after it, or use the button at the end of the tabs.
+  Drag the lines between them to resize, and double-click one to make all equally wide. Claude chats beside each other all write their answers live. When the
+  sides don't all fit, the area scrolls sideways.
+- **Job result:** a job can end with exit code 0 though some records failed. In a task's settings, say where its log has the totals and set a limit, such as
+  *failed is at most 0*. A run over it is marked failed, also in pipelines, schedules and for Claude, and its totals are kept with a recorded run. *Pick from the
+  log…* lists the numbers of the last run. A total that never comes fails the run too, unless you say it may be missing. A pipeline's *Shell script* step has the
+  same under *More checks*.
+- **Fake services can answer by request:** *Only when…* limits a scenario's line or a response to some requests, by a part of the address, a query parameter, a
+  header, a body field or the body's text. Customer 2 can fail while everyone else succeeds, or get data of their own. The request list says which condition applied.
+- **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
+  wasn't started here, and says what is stuck: deadlocks, locks and who holds them, an empty connection pool and who uses it, waits for a database or another
+  service, and loops that keep the processor busy. Virtual threads (Java 21 and later) are in it too, grouped by where they wait, also those that can't
+  start because no thread is free to run them. Click a line of your code to open it. The service goes on running. For one in Docker or on a server, give its
+  Spring Boot Actuator address; a dump you already have can be opened or pasted. Claude can explain it, once Claude chat is set up and only when you press
+  the button. Needs a JDK, not only a JRE. Works without a project.
+- **Claude Code setup,** in the *Claude* group: see and change what Claude Code works with on this computer, yours and each project's. Skills, slash commands,
+  subagents, `CLAUDE.md` files and rules, hooks, MCP servers, plugins, permissions and settings files are on one page. Turn a skill or a server off, change
+  when a skill is used, make a new one, or approve a server from a project's `.mcp.json` after seeing its whole command. Keys and tokens stay hidden until you
+  press *Show*. Changes to settings have *Undo*, and a file that changed meanwhile isn't written over. Nothing is sent, unless you ask Claude to write a skill for you.
+- **Knowledge,** in the *Claude* group: keeps what you and Claude said in your Claude Code sessions and searches all of it, also after Claude Code has deleted
+  them. Off until you press *Turn on*. It stays on the computer the extension runs on and isn't encrypted; passwords and tokens that are recognised are taken
+  out first. Commands and their output aren't kept. *Settings…* leaves out folders, or deletes everything. Needs VS Code 1.101 or newer.
+- **Settings check,** in the *Code* group: every setting of a Spring service with its default in the code, its value in the settings files and in a database
+  table, for your environments side by side. It marks which one wins, and lists what is missing, what differs and what the code no longer reads. Click a
+  setting to see where each value comes from and open that line. Passwords, keys and tokens are compared but never shown. Files and the database are only
+  read, and no value is saved. Variables set only on a server aren't seen. Works without a project.
+- **What runs may reach,** on a task or pipeline: list the addresses a run may connect to, such as your fakes and a local database. Anything else is refused,
+  and the task's *Blocked* tab lists it with the setting it comes from, so a forgotten setting can't call the real service. Works for Java 8 and later, and for
+  programs that follow the proxy variables, such as curl, git and the AWS CLI, with no administrator rights and no change in your code. What can't be blocked,
+  such as AWS's CRT client or Windows PowerShell 5, is watched about once a second and by default ends the run, but some data may have been sent by then.
+  Programs in Docker, in WSL or on other computers aren't seen. Works without a project.
+- **Projects,** in the *Work* group: all your projects in one list, each with its code folder, branch, tasks and latest run. Open a row to start or stop its
+  tasks, see its latest runs and what is scheduled next, or switch to it. Filter by name, folder or branch. Everything is read from your computer and nothing
+  is fetched, so what is left to pull is as of your last fetch.
+
+## 0.7.0
+
+- **SQL reports:** *Open .sql file…* on the *Database* page runs a `.sql` file you already have, read-only and without `psql`. Several queries in one file each
+  get a tab. When the file names another environment's schema, a line says so and your connection's is read instead, unless you choose otherwise. Rows that
+  only have a name become headings, and you can choose rows whose values should be 0, or anything else, to have the others marked. *Copy* pastes as a table
+  into an email, and *Save as CSV…* keeps every column. A query may take up to 15 minutes if you set that. Works without a project.
+- **Scripts that wait or change data, in pipelines:** an imported script that waits for something, or puts things back when it ends, gets no time limit
+  (it was ended after 10 minutes). Your saved connections only read, so a script that tries to change data over one is now ended there and fails, where
+  it could go on without its change and pass. A step's settings say when the script has SQL that changes data.
+- **Dataview queries in your vault's notes** show their results: tables, lists, tasks and calendars, and `= this.due` within a sentence. You don't need
+  Obsidian or the Dataview plugin for it. Results follow your files as they change, and *Edit query* shows the query again. It only reads: click a task to
+  open its note at that line, and tick it there. `dataviewjs` blocks are JavaScript, so they stay text and are never run.
 - **Labels and tags for tasks and pipelines, and Claude can run them:** say what a task is for, tag it, and click a tag to see only those. In Claude chat,
   ask for one by name or for all with a tag, such as "run everything tagged smoke". A card shows the commands first, and nothing runs until you press its
   button. Claude then gets how each went and its last lines, without passwords. Claude Code can do the same through the MCP server, only with the new
@@ -43,6 +128,7 @@
 - **Markdown history,** in *Code*: a page with every Markdown file you opened, from any folder and workspace and with no project needed, by day with the times or
   by file with how often. Nothing drops off by itself. Files opened in the desktop app are in it too when the data is shared. It starts counting with this
   version; Markdown files already in Recent Files are listed without a date.
+- **Odd files no longer hold the extension up:** `.sql` files with thousands of quotes or comments that never end, and notes with data in one very long line.
 
 ## 0.6.0
 
