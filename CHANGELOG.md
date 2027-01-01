@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
+  there. Names and values are suggested while you type. *Review changes…* lists what your edits add, change and remove; untick what you don't want, and *Undo*
+  takes it all back. What you take out of the text is removed. Passwords, tokens and secret values stay out of it.
+- **`api-client.json` covers more:** schedules, alerts, the dashboard, the settings check, to-dos, repeat runs, GitLab and Rally servers (without their tokens)
+  and nearly all of the app's own settings. New limits of automatic cleanup wait on the *Stored data* page until you have seen what they would delete.
 - **Automatic cleanup,** on the *Stored data* page: choose how many recorded runs, pipeline runs and database snapshots to keep, and for how long. Off until you
   turn it on, and *See what would be deleted…* lists every one before you agree. After that it runs when the extension opens and after each run. *Pin* a run or a
   snapshot to keep it for good. The latest run of a task or pipeline, its latest run that worked, and runs still going always stay. Shared with the desktop app
