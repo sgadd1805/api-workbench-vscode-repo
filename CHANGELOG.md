@@ -7,6 +7,9 @@
   takes it all back. What you take out of the text is removed. Passwords, tokens and secret values stay out of it.
 - **`api-client.json` covers more:** schedules, alerts, the dashboard, the settings check, to-dos, repeat runs, GitLab and Rally servers (without their tokens)
   and nearly all of the app's own settings.
+- **The GitLab build of an AWS Batch run:** when a job's image has a build number in its tag, such as `orders:build-4821`, the *AWS Batch* page shows that build's
+  commit, branch and time, and the commits since the last good run. *Find the cause* can go by it too. Set it up once for each job name; it is tried on the open
+  job before you save. Only the GitLab you connected is asked, and only read. Works without a project.
 - **Repeat a task with different options,** in the *Runs* tab of *Tasks & logs*: choose the options to try, such as other arguments, JVM options, a Spring
   profile or a variable, and how many times to run each. They run one after another, and one table shows times, error lines and totals side by side. A
   task you choose can put the data back before each run. With a snapshot set, everything stops when a run would start from other rows than the first,
