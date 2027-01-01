@@ -28,6 +28,9 @@
   table, for your environments side by side. It marks which one wins, and lists what is missing, what differs and what the code no longer reads. Click a
   setting to see where each value comes from and open that line. Passwords, keys and tokens are compared but never shown. Files and the database are only
   read, and no value is saved. Variables set only on a server aren't seen. Works without a project.
+- **Projects,** in the *Work* group: all your projects in one list, each with its code folder, branch, tasks and latest run. Open a row to start or stop its
+  tasks, see its latest runs and what is scheduled next, or switch to it. Filter by name, folder or branch. Everything is read from your computer and nothing
+  is fetched, so what is left to pull is as of your last fetch.
 
 ## 0.7.0
 
