@@ -6,6 +6,7 @@
   eight Postgres connections. What it lacks in one and has in another stands out, and so does a sequence it can't use although it inserts into the table.
   Click a row to see why it matters and copy the `GRANT` that would fix it. Nothing is ever granted or changed, and no rows are read. Works without a project.
 - **Setup as JSON** shows and changes schema comparisons too, which it left out.
+- **Fixed:** *Setup as JSON* and Claude's proposed changes failed for a pipeline with an *AWS Batch job* step.
 
 ## 0.8.0
 
