@@ -12,12 +12,12 @@ const { guardDesktopMcp } = require('./sync');
 
 const MODULES = ['windows', 'storage', 'http', 'folders', 'har', 'login', 'oauth', 'accounts', 'claude', 'files', 'importfiles', 'fileindex',
   'projectfiles', 'obsidian', 'localhistory', 'stories', 'cleanup', 'projectcommands', 'history', 'mdhistory', 'settingscheck', 'specs', 'git', 'gitrepo', 'logs', 'db', 'liquibase', 'preflight',
-  'dbsnapshots', 'runs', 'timeline', 'netguard', 'tasks', 'pipelines', 'schedules', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'threaddump', 'gitlab', 'rally', 'aws', 'alerts', 'chat', 'sessions',
+  'springquery', 'dbsnapshots', 'runs', 'timeline', 'netguard', 'tasks', 'pipelines', 'schedules', 'load', 'mock', 'proxy', 'protocols', 'repofiles', 'serverlogs', 'perf', 'threaddump', 'gitlab', 'rally', 'aws', 'alerts', 'chat', 'sessions',
   'otel', 'backup', 'timings', 'mcp', 'audio', 'dictate', 'claudesetup', 'knowledge'];
 
 // options: { userDataDir, secrets (vscode.SecretStorage | null), state (vscode.Memento | null), extensionPath,
 //            cipher (host/desktop.js's, when userDataDir is the desktop app's folder), onBar (host/panels.js) }
-// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openBehind(), openSection(id), openSearch(), invoke(channel, ...args), stop() }
+// → { ipc, windows (main/windows.js's), dataDir, shared, openMain(), openBehind(), openSection(id), openSearch(), openQuery(query), invoke(channel, ...args), stop() }
 async function startBackend(vscode, { userDataDir, secrets, state = null, extensionPath, cipher = null, onBar }) {
   fs.mkdirSync(userDataDir, { recursive: true, mode: 0o700 });
   const shared = !!cipher;
@@ -53,11 +53,18 @@ async function startBackend(vscode, { userDataDir, secrets, state = null, extens
   };
   // The app's search everywhere, as Shift Shift in its tab opens it.
   const openSearch = () => openMain().post({ type: 'search' });
+  // A @Query picked in VS Code's editor (host/querylens.js), in the app's tab beside the file: { file, line, text, show }.
+  const openQuery = (query) => {
+    const main = windows.main;
+    // One the user can see, wherever they put it, stays there.
+    if (alive(main)) { if (main.isVisible()) main.focus(); else main.beside(); } else panels.beside(() => winMod.openMainWindow());
+    windows.main.post({ type: 'query', query });
+  };
   // A channel called as the main page would call it (for commands such as Open Tools).
   const invoke = (channel, ...args) => ipc.invoke({ sender: windows.main?.webContents, senderFrame: { url: '' } }, channel, args);
   // → a promise: the last save is on disk
   const stop = () => { terminal.dispose(); knowledge().close(); return mcp ? mcp.around(quit) : quit(); };
-  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openBehind, openSection, openSearch, invoke, stop };
+  return { ipc, windows, panels, dataDir: userDataDir, shared, openMain, openBehind, openSection, openSearch, openQuery, invoke, stop };
 }
 
 module.exports = { startBackend };

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Run a Spring `@Query`:** *Run query* above each `@Query` in a Java file opens it beside your code. Fill in its values and see the rows, its SQL, or why it is slow.
+  Queries that use Java class names are put into SQL by your project's own Hibernate, so the project has to be compiled and a JDK has to be there; *Build the
+  project* does that with your Maven or Gradle. Queries that change data are never run: *Show rows it would change* lists them, with each new value beside the
+  old one. *Queries in code* on the *Database* page lists all of a folder's. Works without a project.
 - **S3 files,** in *Data*: go through your buckets and folders, read the start of a file (CSV as a table, JSON set out, gzipped ones too) and download a whole one.
   Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
 - **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
