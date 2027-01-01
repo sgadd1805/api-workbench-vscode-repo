@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Up to six tabs side by side,** instead of two: drag a tab to the right part of a side to open a new one after it, or use the button at the end of the tabs.
+  Drag the lines between them to resize, and double-click one to make all equally wide. Claude chats beside each other all write their answers live. When the
+  sides don't all fit, the area scrolls sideways.
 - **Fake services can answer by request:** *Only when…* limits a scenario's line or a response to some requests, by a part of the address, a query parameter, a
   header, a body field or the body's text. Customer 2 can fail while everyone else succeeds, or get data of their own. The request list says which condition applied.
 - **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
