@@ -6,6 +6,8 @@
   Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
 - **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
   themselves are shown for dead-letter queues only, and you are asked before each look, because AWS adds 1 to a message's receive count when it is looked at.
+- **DynamoDB,** in *Data*: find a table's items by key, in the table or one of its indexes, 50 at a time, and see each as JSON. *Show 25 items* gives a first look when you
+  don't know a key. Read-only, and it never reads a whole table, because that can slow down the programs that use it.
 - **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
   wasn't started here, and says what is stuck: deadlocks, locks and who holds them, an empty connection pool and who uses it, waits for a database or another
   service, and loops that keep the processor busy. Click a line of your code to open it. The service goes on running. For one in Docker or on a server, give its
