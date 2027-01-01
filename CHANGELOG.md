@@ -78,6 +78,9 @@
 - **JUnit test from a request:** *Code ▾ → JUnit test…* turns a saved request and its checks into a JUnit 5 test class, to copy or to save with your
   project's tests. Assertions and script tests, Postman's too, become JUnit assertions; one that can't be turned into Java is listed and left as a
   `TODO`. Passwords and tokens never go into the code: the test reads them from environment variables.
+- **Find my Whisper:** under *Speech to text with your own Whisper* (*Chat settings*), one button finds the Whisper on your computer, tests it and fills in the
+  settings. The microphone button in Claude chat does this by itself the first time. When there is none, it shows the commands to get it, to copy and run
+  yourself: the extension downloads nothing.
 
 ## 0.7.0
 
