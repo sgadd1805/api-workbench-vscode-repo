@@ -11,6 +11,10 @@
   subagents, `CLAUDE.md` files and rules, hooks, MCP servers, plugins, permissions and settings files are on one page. Turn a skill or a server off, change
   when a skill is used, make a new one, or approve a server from a project's `.mcp.json` after seeing its whole command. Keys and tokens stay hidden until you
   press *Show*. Changes to settings have *Undo*, and a file that changed meanwhile isn't written over. Nothing is sent, unless you ask Claude to write a skill for you.
+- **Settings check,** in the *Code* group: every setting of a Spring service with its default in the code, its value in the settings files and in a database
+  table, for your environments side by side. It marks which one wins, and lists what is missing, what differs and what the code no longer reads. Click a
+  setting to see where each value comes from and open that line. Passwords, keys and tokens are compared but never shown. Files and the database are only
+  read, and no value is saved. Variables set only on a server aren't seen. Works without a project.
 
 ## 0.7.0
 
