@@ -81,6 +81,9 @@
 - **Find my Whisper:** under *Speech to text with your own Whisper* (*Chat settings*), one button finds the Whisper on your computer, tests it and fills in the
   settings. The microphone button in Claude chat does this by itself the first time. When there is none, it shows the commands to get it, to copy and run
   yourself: the extension downloads nothing.
+- **Test coverage of your changes:** *Compare branches* marks the changed lines that no test runs, and the ones that are only partly tested, from the JaCoCo
+  report of your Maven or Gradle build. *Run the tests with coverage…* makes one without changing your build files. A Rally ticket's *Tests* step
+  lists the untested lines before you open the merge request. *Compare branches* also works without a project now.
 
 ## 0.7.0
 
