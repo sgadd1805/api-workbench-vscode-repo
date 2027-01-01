@@ -101,6 +101,9 @@
 - **Scripts that start work in AWS ask first:** a pipeline's *Shell script* step that submits an AWS Batch job, or starts or stops other work in AWS, runs
   only after your yes. If the script has a dry run, that comes first and is shown with the question. Any other script can be set to ask too. Schedules
   and Claude can't run one that asks. The submitted job's ID stays with the run and opens on the *AWS Batch* page.
+- **Compare tables, a new step in pipelines:** check that two tables, or two saved queries, have the same rows, such as what an old and a new version
+  of a job wrote. Say which columns match the rows, which may differ, and which rows count. The result lists each value that isn't the same. The
+  database is only read, and it works without a project.
 
 ## 0.7.0
 

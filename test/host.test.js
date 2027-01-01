@@ -153,6 +153,11 @@ test('pipelines: a script gets variables, a connection and typed values, and wha
   assert.ok(seen().includes('[x y|db.example.test|-c default_transaction_read_only=on|typed]'), seen()); assert.match(seen(), /no answer/);
 });
 
+test('pipelines: the Compare tables step reaches the app, which answers what is wrong', async () => {
+  const r = await fake.invoke(main, 'db-compare-tables', { id: 'c1', connection: { host: 'db.example.test', database: 'shop', user: 'reader', schema: 'public' }, left: { name: 'orders; x' }, right: { name: 'new_orders' }, keys: ['id'], ignore: [], where: '', rows: '', vars: {} });
+  assert.deepEqual([r.value.ok, /isn't the name of a table/.test(r.value.error)], [false, true], JSON.stringify(r));
+});
+
 test('the packages of the file editor and terminal load from where npm put them, allowed by the policy', () => {
   const html = main.webview.html;
   const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1];
