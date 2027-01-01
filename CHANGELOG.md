@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
+  there. Names and values are suggested while you type. *Review changes…* lists what your edits add, change and remove; untick what you don't want, and *Undo*
+  takes it all back. What you take out of the text is removed. Passwords, tokens and secret values stay out of it.
+- **`api-client.json` covers more:** schedules, alerts, the dashboard, the settings check, to-dos, repeat runs, GitLab and Rally servers (without their tokens)
+  and nearly all of the app's own settings.
 - **Repeat a task with different options,** in the *Runs* tab of *Tasks & logs*: choose the options to try, such as other arguments, JVM options, a Spring
   profile or a variable, and how many times to run each. They run one after another, and one table shows times, error lines and totals side by side. A
   task you choose can put the data back before each run. With a snapshot set, everything stops when a run would start from other rows than the first,
