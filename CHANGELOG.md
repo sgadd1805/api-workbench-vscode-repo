@@ -8,6 +8,8 @@
   themselves are shown for dead-letter queues only, and you are asked before each look, because AWS adds 1 to a message's receive count when it is looked at.
 - **DynamoDB,** in *Data*: find a table's items by key, in the table or one of its indexes, 50 at a time, and see each as JSON. *Show 25 items* gives a first look when you
   don't know a key. Read-only, and it never reads a whole table, because that can slow down the programs that use it.
+- **Fake services can answer by request:** *Only when…* limits a scenario's line or a response to some requests, by a part of the address, a query parameter, a
+  header, a body field or the body's text. Customer 2 can fail while everyone else succeeds, or get data of their own. The request list says which condition applied.
 - **Why it hangs** (under *Run*, or *Why does it hang?* on a running Java task): takes three thread dumps of a Java service on your computer, also one that
   wasn't started here, and says what is stuck: deadlocks, locks and who holds them, an empty connection pool and who uses it, waits for a database or another
   service, and loops that keep the processor busy. Click a line of your code to open it. The service goes on running. For one in Docker or on a server, give its
@@ -17,6 +19,13 @@
   subagents, `CLAUDE.md` files and rules, hooks, MCP servers, plugins, permissions and settings files are on one page. Turn a skill or a server off, change
   when a skill is used, make a new one, or approve a server from a project's `.mcp.json` after seeing its whole command. Keys and tokens stay hidden until you
   press *Show*. Changes to settings have *Undo*, and a file that changed meanwhile isn't written over. Nothing is sent, unless you ask Claude to write a skill for you.
+- **Knowledge,** in the *Claude* group: keeps what you and Claude said in your Claude Code sessions and searches all of it, also after Claude Code has deleted
+  them. Off until you press *Turn on*. It stays on the computer the extension runs on and isn't encrypted; passwords and tokens that are recognised are taken
+  out first. Commands and their output aren't kept. *Settings…* leaves out folders, or deletes everything. Needs VS Code 1.101 or newer.
+- **Settings check,** in the *Code* group: every setting of a Spring service with its default in the code, its value in the settings files and in a database
+  table, for your environments side by side. It marks which one wins, and lists what is missing, what differs and what the code no longer reads. Click a
+  setting to see where each value comes from and open that line. Passwords, keys and tokens are compared but never shown. Files and the database are only
+  read, and no value is saved. Variables set only on a server aren't seen. Works without a project.
 
 ## 0.7.0
 

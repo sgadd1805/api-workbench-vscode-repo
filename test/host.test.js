@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
+const Module = require('module');
 const { createFakeVscode, memorySecrets } = require('./fake-vscode');
 const { startBackend } = require('../host/backend');
 
@@ -178,6 +179,24 @@ test('the newer pages\' modules answer: Git page, project commands, Database, Gi
     assert.match(saved.error, /Sign in to AWS first/); assert.match(fake.calls.lastSave.defaultUri.fsPath, /x_1\.csv$/); assert.ok(!fs.existsSync(path.join(repo, 'x.csv')));
     assert.equal((await call('cleanup-clear', { kinds: ['pages'] })).ok, true);
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('Knowledge: a Claude Code session is kept and found; without SQLite the page says which VS Code it needs', async (t) => {
+  const claude = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-claude-')), was = process.env.CLAUDE_CONFIG_DIR, { isBuiltin } = Module;
+  const ask = async (op, args) => (await fake.invoke(main, 'knowledge', { ...args, op })).value;
+  process.env.CLAUDE_CONFIG_DIR = claude;
+  t.after(() => { if (was === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = was; fs.rmSync(claude, { recursive: true, force: true }); });
+  const line = (type, content, s) => JSON.stringify({ type, cwd: '/work/shop', sessionId: 's1', timestamp: `2026-01-01T00:00:0${s}Z`, message: { role: type, content } });
+  fs.mkdirSync(path.join(claude, 'projects', '-work-shop'), { recursive: true });
+  fs.writeFileSync(path.join(claude, 'projects', '-work-shop', 's1.jsonl'), `${line('user', 'Why do the orders deadlock?', 1)}\n${line('assistant', [{ type: 'text', text: 'Two transactions lock the same rows.' }], 2)}\n`);
+  if (isBuiltin('node:sqlite')) {
+    assert.deepEqual(await ask('update').then((r) => [r.ok, r.added, r.error]), [true, 1, undefined]);
+    assert.deepEqual((await ask('search', { query: 'deadlocks' })).hits.map((h) => h.id), ['s1']);
+  }
+  t.mock.method(Module, 'isBuiltin', (name) => name !== 'node:sqlite' && isBuiltin(name));
+  for (const op of ['state', 'update', 'search']) assert.match((await ask(op)).error, /needs VS Code 1\.101/);
+  assert.equal((await ask('clear')).ok, true);
+  assert.equal(fs.existsSync(path.join(dataDir, 'knowledge')), false);
 });
 
 test('what is about the desktop app\'s own window is answered: menu bar, full screen, meetings', async () => {

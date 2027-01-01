@@ -88,6 +88,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   through your network or VPN) it uses only that. Without one, what you ask about goes over the internet, encrypted, to Amazon's public address.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
   The *Claude Code setup* page reads and changes Claude Code's own files there (`~/.claude`, `~/.claude.json` and the project's), only as you ask, and sends nothing. *Write it with Claude…* on it is part of the chat.
+  The *Knowledge* page, once you turn it on, keeps a searchable copy of what was said in those sessions in the extension's data folder, without the passwords and tokens it recognises. It isn't encrypted, and nothing of it is sent. It needs VS Code 1.101 or newer.
   Its setup can take the AWS profile, address and model from Claude Code's `settings.json`, only when you press the button for it.
 
 There is no telemetry: nothing is sent anywhere you haven't pointed it at.
