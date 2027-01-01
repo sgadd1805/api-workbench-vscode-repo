@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Folder and branch below each Claude chat:** the last line names the code folder of the chat's project and its Git branch, so chats about different worktrees
+  are easy to tell apart. It follows when you switch branches, also in a terminal. Without a project it's the folder open in VS Code.
 - **S3 files,** in *Data*: go through your buckets and folders, read the start of a file (CSV as a table, JSON set out, gzipped ones too) and download a whole one.
   Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
 - **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
