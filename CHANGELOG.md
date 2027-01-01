@@ -74,6 +74,7 @@
 - **Projects,** in the *Work* group: all your projects in one list, each with its code folder, branch, tasks and latest run. Open a row to start or stop its
   tasks, see its latest runs and what is scheduled next, or switch to it. Filter by name, folder or branch. Everything is read from your computer and nothing
   is fetched, so what is left to pull is as of your last fetch.
+- **GitLab:** the merge requests page starts with your own open ones. Choose *Everyone's* above the list, or press *Show everyone's* when you have none.
 
 ## 0.7.0
 
