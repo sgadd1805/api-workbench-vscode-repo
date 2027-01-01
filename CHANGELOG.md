@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Release check,** in the *Code* group, or *In a release?* on a story in *Story changes*: type a story's number and choose a release branch to see whether all
+  of it is in there. Commits that were cherry-picked, squashed or undone again are recognised, and where one was picked with changes you see which lines differ.
+  For the missing ones it lists the Liquibase changesets and the settings they need, and points out a setting that has no value in any file. Secrets are compared
+  but not shown. Your branches are never changed: *Copy the cherry-pick command* is there for you to run. Works without a project.
+
 ## 0.8.0
 
 - **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
