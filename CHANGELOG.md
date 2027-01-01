@@ -5,6 +5,12 @@
 - **The GitLab build of an AWS Batch run:** when a job's image has a build number in its tag, such as `orders:build-4821`, the *AWS Batch* page shows that build's
   commit, branch and time, and the commits since the last good run. *Find the cause* can go by it too. Set it up once for each job name; it is tried on the open
   job before you save. Only the GitLab you connected is asked, and only read. Works without a project.
+- **S3 files,** in *Data*: go through your buckets and folders, read the start of a file (CSV as a table, JSON set out, gzipped ones too) and download a whole one.
+  Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
+- **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
+  themselves are shown for dead-letter queues only, and you are asked before each look, because AWS adds 1 to a message's receive count when it is looked at.
+- **DynamoDB,** in *Data*: find a table's items by key, in the table or one of its indexes, 50 at a time, and see each as JSON. *Show 25 items* gives a first look when you
+  don't know a key. Read-only, and it never reads a whole table, because that can slow down the programs that use it.
 - **Up to six tabs side by side,** instead of two: drag a tab to the right part of a side to open a new one after it, or use the button at the end of the tabs.
   Drag the lines between them to resize, and double-click one to make all equally wide. Claude chats beside each other all write their answers live. When the
   sides don't all fit, the area scrolls sideways.
