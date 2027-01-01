@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
+const Module = require('module');
 const { createFakeVscode, memorySecrets } = require('./fake-vscode');
 const { startBackend } = require('../host/backend');
 
@@ -134,6 +135,11 @@ test('pipelines: a script step runs and ends, and a run is kept and read back', 
   const run = { id: 'r1', pipelineId: 'p1', name: 'P', startedAt: 1, endedAt: 2, state: 'passed', steps: [{ id: 's', kind: 'script', name: 'Step', state: 'passed', message: null, ms: null, lines: [] }] };
   assert.equal((await fake.invoke(main, 'pipeline-run-save', run)).value.ok, true);
   assert.equal((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r1' })).value.run.steps[0].name, 'Step');
+  // What a comparison with a later run needs: a script's checks, and the run in the list
+  const checks = [{ state: 'failed', name: '', text: 'orders exist' }];
+  await fake.invoke(main, 'pipeline-run-save', { ...run, id: 'r2', startedAt: 3, endedAt: 4, steps: [{ ...run.steps[0], checks }] });
+  assert.deepEqual((await fake.invoke(main, 'pipeline-run-list', { pipelineId: 'p1' })).value.runs.map((x) => x.id), ['r2', 'r1']);
+  assert.deepEqual((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r2' })).value.run.steps[0].checks, checks);
 });
 
 test('pipelines: a script gets variables, a connection and typed values, and what it takes is read', { skip: process.platform === 'win32' }, async () => {
@@ -151,6 +157,11 @@ test('schema comparison: reaches the app, which answers what is wrong', async ()
   const one = { name: 'test', host: 'db.example.test', port: '5432', database: 'shop', user: 'reader', schema: 'public' };
   const r = await fake.invoke(main, 'schema-compare', { id: 'c1', first: one, second: { ...one, name: 'again' }, changelog: null, ignore: '' });
   assert.equal(r.value.ok, false); assert.match(r.value.error, /same schema of the same database/);
+});
+
+test('pipelines: the Compare tables step reaches the app, which answers what is wrong', async () => {
+  const r = await fake.invoke(main, 'db-compare-tables', { id: 'c1', connection: { host: 'db.example.test', database: 'shop', user: 'reader', schema: 'public' }, left: { name: 'orders; x' }, right: { name: 'new_orders' }, keys: ['id'], ignore: [], where: '', rows: '', vars: {} });
+  assert.deepEqual([r.value.ok, /isn't the name of a table/.test(r.value.error)], [false, true], JSON.stringify(r));
 });
 
 test('the packages of the file editor and terminal load from where npm put them, allowed by the policy', () => {
@@ -180,8 +191,28 @@ test('the newer pages\' modules answer: Git page, project commands, Database, Gi
     assert.deepEqual(fake.calls.deleted.at(-1), { path: path.join(repo, 'new.txt'), recursive: true, useTrash: true });
     assert.match((await call('db-test', {})).error, /needs a host/);
     for (const c of ['gitlab', 'rally', 'aws']) assert.match((await call(c, { op: 'nope' })).error, /Unknown operation/);
+    fake.answers.save = path.join(repo, 'x.csv'); const saved = await call('s3-download', { project: 'p', source: 'pasted', region: 'eu-west-1', bucket: 'shop', key: 'a/x:1.csv', name: 'x:1.csv', id: 'd' }); delete fake.answers.save;
+    assert.match(saved.error, /Sign in to AWS first/); assert.match(fake.calls.lastSave.defaultUri.fsPath, /x_1\.csv$/); assert.ok(!fs.existsSync(path.join(repo, 'x.csv')));
     assert.equal((await call('cleanup-clear', { kinds: ['pages'] })).ok, true);
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('Knowledge: a Claude Code session is kept and found; without SQLite the page says which VS Code it needs', async (t) => {
+  const claude = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-claude-')), was = process.env.CLAUDE_CONFIG_DIR, { isBuiltin } = Module;
+  const ask = async (op, args) => (await fake.invoke(main, 'knowledge', { ...args, op })).value;
+  process.env.CLAUDE_CONFIG_DIR = claude;
+  t.after(() => { if (was === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = was; fs.rmSync(claude, { recursive: true, force: true }); });
+  const line = (type, content, s) => JSON.stringify({ type, cwd: '/work/shop', sessionId: 's1', timestamp: `2026-01-01T00:00:0${s}Z`, message: { role: type, content } });
+  fs.mkdirSync(path.join(claude, 'projects', '-work-shop'), { recursive: true });
+  fs.writeFileSync(path.join(claude, 'projects', '-work-shop', 's1.jsonl'), `${line('user', 'Why do the orders deadlock?', 1)}\n${line('assistant', [{ type: 'text', text: 'Two transactions lock the same rows.' }], 2)}\n`);
+  if (isBuiltin('node:sqlite')) {
+    assert.deepEqual(await ask('update').then((r) => [r.ok, r.added, r.error]), [true, 1, undefined]);
+    assert.deepEqual((await ask('search', { query: 'deadlocks' })).hits.map((h) => h.id), ['s1']);
+  }
+  t.mock.method(Module, 'isBuiltin', (name) => name !== 'node:sqlite' && isBuiltin(name));
+  for (const op of ['state', 'update', 'search']) assert.match((await ask(op)).error, /needs VS Code 1\.101/);
+  assert.equal((await ask('clear')).ok, true);
+  assert.equal(fs.existsSync(path.join(dataDir, 'knowledge')), false);
 });
 
 test('what is about the desktop app\'s own window is answered: menu bar, full screen, meetings', async () => {
@@ -203,6 +234,14 @@ test('speaking to the Claude chat: ffmpeg listens, a Whisper on this computer wr
   assert.deepEqual((await fake.invoke(main, 'dictate-hear', { settings: { kind: 'server', url: `127.0.0.1:${whisper.address().port}` } })).value, { ok: true, text: 'Hello' });
   assert.ok(posted > 32000); assert.match(fs.readFileSync(path.join(bin, 'args'), 'utf8'), /pipe:1$/);
   assert.match((await fake.invoke(main, 'dictate-listen', {})).error, /Refused/);
+});
+
+test('finding the Whisper on this computer: its program and model, ready to be tried', { skip: process.platform === 'win32' }, async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'whisper-home-')), { HOME } = process.env; process.env.HOME = home;
+  t.after(() => { process.env.HOME = HOME; fs.rmSync(home, { recursive: true, force: true }); });
+  const program = path.join(home, 'whisper.cpp', 'whisper-cli'), model = path.join(home, 'ggml-base.en.bin'); fs.mkdirSync(path.dirname(program)); fs.writeFileSync(program, '', { mode: 0o755 }); fs.writeFileSync(model, '');
+  const { value } = await fake.invoke(main, 'whisper-find', { language: 'en-US' });
+  assert.ok(value.ready.some((x) => x.settings.program === program && x.settings.model === model && x.settings.language === 'en'), JSON.stringify(value));
 });
 
 test('speaking to the Claude chat: a message played as tones is decoded, without a Whisper', { skip: process.platform === 'win32' }, async (t) => {
@@ -330,4 +369,19 @@ test('a dismissed message box answers its Cancel / No button, as Electron does',
 
 test('require(\'electron\') is answered only for API Workbench\'s own files', () => {
   assert.throws(() => require('electron'), /Cannot find module 'electron'/);
+});
+
+test('automatic cleanup is off at first, shows what would go, and deletes only once it was agreed to', async () => {
+  const ask = async (op, args) => (await fake.invoke(main, 'retention', { ...args, op })).value, dir = path.join(dataDir, 'job-runs', 'nightly');
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = 1; i <= 4; i++) fs.writeFileSync(path.join(dir, `r${i}.json`), JSON.stringify({ version: 1, id: `r${i}`, taskId: 'nightly', task: 'Nightly', state: 'finished', exitCode: 0, startedAt: `2026-01-0${i}T00:00:00Z`, body: {} }));
+  const left = () => fs.readdirSync(dir).sort(), limits = { runs: { last: 1, days: null }, pipelines: { last: 30, days: null }, snapshots: { last: null, days: null } };
+  assert.equal((await ask('state')).settings.on, false);
+  assert.equal((await ask('pin', { kind: 'runs', id: 'r1', on: true })).ok, true);
+  const { plan } = await ask('plan', { limits });
+  assert.deepEqual([plan.groups[0].gone.map((x) => x.id), plan.groups[0].pinned, left().length], [['r3', 'r2'], 1, 4]);
+  assert.equal((await ask('on', { limits })).ok, false);
+  assert.equal((await ask('on', { limits, seen: ['r3', 'r2'] })).count, 2);
+  assert.deepEqual(left(), ['r1.json', 'r4.json']);
+  assert.equal((await ask('off')).settings.on, false);
 });

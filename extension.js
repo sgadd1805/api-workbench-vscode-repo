@@ -15,6 +15,7 @@ const { createSectionsView } = require('./host/sections');
 const { createScheduleWatch } = require('./host/schedule');
 const { createEditedFiles } = require('./host/editedfiles');
 const { createRecentFiles } = require('./host/recentfiles');
+const { createQueryLens } = require('./host/querylens');
 const { createMdWatch } = require('./host/mdhistory');
 
 const SHARED_NOTICE = 'api-workbench.sharedNoticeShown';
@@ -144,6 +145,9 @@ function activate(context) {
   subscribe(createEditedFiles({ vscode }));
   // And the files last open in VS Code.
   subscribe(createRecentFiles({ vscode, state: context.workspaceState }));
+
+  // "Run query" above each Spring @Query in Java files.
+  subscribe(createQueryLens({ vscode, open: async (query) => { try { (await ensureBackend(context)).openQuery(query); } catch (err) { if (backend) vscode.window.showErrorMessage(err.message); } } }));
 
   // Every Markdown file opened, in any window, for the app's Markdown history page.
   markdown = createMdWatch({ vscode, state: context.globalState, workspace: context.workspaceState, setting: dataSetting, ownDir: context.globalStorageUri.fsPath });
