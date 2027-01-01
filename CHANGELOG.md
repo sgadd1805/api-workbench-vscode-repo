@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Repeat a task with different options,** in the *Runs* tab of *Tasks & logs*: choose the options to try, such as other arguments, JVM options, a Spring
+  profile or a variable, and how many times to run each. They run one after another, and one table shows times, error lines and totals side by side. A
+  task you choose can put the data back before each run. With a snapshot set, everything stops when a run would start from other rows than the first,
+  and the changed rows are shown. Works without a project.
 - **Folder and branch below each Claude chat:** the last line names the code folder of the chat's project and its Git branch, so chats about different worktrees
   are easy to tell apart. It follows when you switch branches, also in a terminal. Without a project it's the folder open in VS Code.
 - **Run a Spring `@Query`:** *Run query* above each `@Query` in a Java file opens it beside your code. Fill in its values and see the rows, its SQL, or why it is slow.
