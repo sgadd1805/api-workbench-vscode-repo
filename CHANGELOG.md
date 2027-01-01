@@ -8,6 +8,11 @@
   themselves are shown for dead-letter queues only, and you are asked before each look, because AWS adds 1 to a message's receive count when it is looked at.
 - **DynamoDB,** in *Data*: find a table's items by key, in the table or one of its indexes, 50 at a time, and see each as JSON. *Show 25 items* gives a first look when you
   don't know a key. Read-only, and it never reads a whole table, because that can slow down the programs that use it.
+- **Local AWS,** in *Run*: start a stand-in for AWS on this computer with one button, and have the queues, topics, DynamoDB tables, S3 buckets, secrets and
+  parameters your program needs created in it, with test data from your files. Names your code uses are offered for the list. Tasks you choose get its address and
+  made-up keys instead of your AWS sign-in, and don't start without it; the S3, SQS and DynamoDB pages can look inside. You download the stand-in yourself: Floci
+  (one file, no Docker) or moto (Python). Nothing is sent to AWS for it. Batch jobs and Lambda functions don't really run in it, and programs with the older AWS
+  library for Java (1.x) ignore it, which the page warns about.
 - **Up to six tabs side by side,** instead of two: drag a tab to the right part of a side to open a new one after it, or use the button at the end of the tabs.
   Drag the lines between them to resize, and double-click one to make all equally wide. Claude chats beside each other all write their answers live. When the
   sides don't all fit, the area scrolls sideways.
