@@ -36,6 +36,9 @@ is open, also with API Workbench's tab closed, and only read. The message appear
 one of them shows it. VS Code has no system notifications for extensions, so while you are in another program you see it when you come back. When the AWS
 sign-in expires you are told that nothing is watched until you sign in again.
 
+**Job schedules** (in *Data*) shows when AWS next starts each job, in your own time zone, and warns when that is close to a run that is going now. Scripts in
+pipelines that submit AWS Batch jobs say so before they start. AWS is only read; the page names any permission your role is missing.
+
 **Obsidian vault** (in *Work*) connects the folder of an Obsidian vault. You can read, search and edit its notes, and run the SQL blocks in them, read-only, on a
 Postgres connection you have saved. A query runs only when you press **Run**. `dataview` blocks (`TABLE`, `LIST`, `TASK`, `CALENDAR`) show their results; `dataviewjs`
 stays text. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
@@ -46,6 +49,10 @@ what was said and save them to your vault. A transcript holds what other people 
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
 changes again the tick clears, and you see only what's new since then. Tag stories and branches to epics of your own to follow several together.
+
+**Release check** (in *Code*, or *In a release?* on a story) tells whether all of a story is in a release branch. It recognises commits that were cherry-picked,
+squashed or undone again, shows the lines that differ where one was picked with changes, and lists the database changes and settings the missing ones need.
+It never changes your branches: you copy the cherry-pick command and run it yourself.
 
 Below the sections, **Edited by Claude** lists every file Claude Code edited or created, under the session that did it, newest first,
 and keeps up while Claude works. It shows the sessions started in the folders open in VS Code (all of them when no folder is open) and

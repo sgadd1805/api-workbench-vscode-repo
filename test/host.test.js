@@ -159,6 +159,12 @@ test('schema comparison: reaches the app, which answers what is wrong', async ()
   assert.equal(r.value.ok, false); assert.match(r.value.error, /same schema of the same database/);
 });
 
+test('permissions check: reaches the app, which answers what is wrong', async () => {
+  const connection = { name: 'test', host: 'db.example.test', port: '5432', database: 'shop', user: 'reader', schema: 'public' };
+  const r = await fake.invoke(main, 'permissions-check', { id: 'c1', sides: [{ connection, role: '' }, { connection: { ...connection, name: 'again' }, role: 'reader' }], ignore: '' });
+  assert.equal(r.value.ok, false); assert.match(r.value.error, /same role in the same schema/);
+});
+
 test('pipelines: the Compare tables step reaches the app, which answers what is wrong', async () => {
   const r = await fake.invoke(main, 'db-compare-tables', { id: 'c1', connection: { host: 'db.example.test', database: 'shop', user: 'reader', schema: 'public' }, left: { name: 'orders; x' }, right: { name: 'new_orders' }, keys: ['id'], ignore: [], where: '', rows: '', vars: {} });
   assert.deepEqual([r.value.ok, /isn't the name of a table/.test(r.value.error)], [false, true], JSON.stringify(r));
