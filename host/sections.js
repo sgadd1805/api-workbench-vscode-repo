@@ -12,7 +12,7 @@ const SECTIONS = [['requests', 'Requests', 'requests'], ['files', 'Files', 'file
   ['git', 'Source control', 'git'], ['branches', 'Compare branches', 'branches'], ['stories', 'Story changes', 'layers'], ['mdhistory', 'Markdown history', 'history'], ['settingscheck', 'Settings check', 'compare'], ['morning', 'Morning', 'morning'], ['rally', 'Rally', 'rally'], ['gitlab', 'GitLab', 'gitlab'],
   ['database', 'Database', 'database'], ['run', 'Tasks and logs', 'run'], ['pipelines', 'Pipelines', 'pipeline'], ['commands', 'Project commands', 'commands'], ['dashboard', 'Dashboard', 'dashboard'], ['hang', 'Why it hangs', 'threads'], ['todos', 'To-do list', 'todos'],
   ['vault', 'Obsidian vault', 'vault'],
-  ['swagger', 'Swagger viewer', 'book'], ['aws', 'AWS Batch', 'cloud'], ['cloudwatch', 'CloudWatch logs', 'cloudlogs'], ['claude', 'Claude chat', 'chat'], ['claudesetup', 'Claude Code setup', 'gear'], ['knowledge', 'Knowledge', 'knowledge'],
+  ['swagger', 'Swagger viewer', 'book'], ['aws', 'AWS Batch', 'cloud'], ['cloudwatch', 'CloudWatch logs', 'cloudlogs'], ['s3', 'S3 files', 'bucket'], ['sqs', 'SQS queues', 'queue'], ['claude', 'Claude chat', 'chat'], ['claudesetup', 'Claude Code setup', 'gear'], ['knowledge', 'Knowledge', 'knowledge'],
   ['notes', 'Notes', 'edit'], ['audio', 'Audio', 'audio'], ['performance', 'Performance', 'pulse'],
   ['tools', 'Tools', 'tools']].map(([id, title, icon]) => ({ id, title, icon }));
 const SETTINGS = { id: 'settings', title: 'Settings', icon: 'gear' };
@@ -20,7 +20,7 @@ const byId = new Map([...SECTIONS, SETTINGS].map((s) => [s.id, s]));
 const REMEMBERED = 'api-workbench.barIcons'; // the ids the bar had last time, in order
 const KNOWN = 'api-workbench.barKnown'; // every id there was then: an icon that came with an update isn't a hidden one
 const UNFOLDED = 'api-workbench.barUnfolded'; // the groups whose pages show
-const LATER = ['dashboard', 'pipelines', 'stories', 'aws', 'cloudwatch', 'claude', 'claudesetup', 'knowledge', 'morning', 'mdhistory', 'vault', 'hang', 'settingscheck']; // came with KNOWN or after it, so state without it doesn't know them
+const LATER = ['dashboard', 'pipelines', 'stories', 'aws', 'cloudwatch', 'claude', 'claudesetup', 'knowledge', 'morning', 'mdhistory', 'vault', 's3', 'sqs', 'hang', 'settingscheck']; // came with KNOWN or after it, so state without it doesn't know them
 
 // The bar as it was last time, with the icons that came since after the one they follow by default.
 function remembered(state) {
