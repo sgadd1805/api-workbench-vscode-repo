@@ -98,6 +98,9 @@
   when the pipeline says so, and the `after` step runs by itself once the job has succeeded. A job that fails stops the pipeline with its exit code and
   reason. The step shows the job's state and follows its log, and waits for you when the AWS sign-in expires meanwhile. It only reads from AWS: it can't
   start or stop a job. It works without a project too.
+- **Scripts that start work in AWS ask first:** a pipeline's *Shell script* step that submits an AWS Batch job, or starts or stops other work in AWS, runs
+  only after your yes. If the script has a dry run, that comes first and is shown with the question. Any other script can be set to ask too. Schedules
+  and Claude can't run one that asks. The submitted job's ID stays with the run and opens on the *AWS Batch* page.
 
 ## 0.7.0
 
