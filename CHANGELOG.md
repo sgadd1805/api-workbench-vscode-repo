@@ -6,7 +6,16 @@
   there. Names and values are suggested while you type. *Review changes…* lists what your edits add, change and remove; untick what you don't want, and *Undo*
   takes it all back. What you take out of the text is removed. Passwords, tokens and secret values stay out of it.
 - **`api-client.json` covers more:** schedules, alerts, the dashboard, the settings check, to-dos, repeat runs, GitLab and Rally servers (without their tokens)
-  and nearly all of the app's own settings.
+  and nearly all of the app's own settings. New limits of automatic cleanup wait on the *Stored data* page until you have seen what they would delete.
+- **Automatic cleanup,** on the *Stored data* page: choose how many recorded runs, pipeline runs and database snapshots to keep, and for how long. Off until you
+  turn it on, and *See what would be deleted…* lists every one before you agree. After that it runs when the extension opens and after each run. *Pin* a run or a
+  snapshot to keep it for good. The latest run of a task or pipeline, its latest run that worked, and runs still going always stay. Shared with the desktop app
+  when both use the same data.
+- **Preflight checks can look at AWS Batch:** *+ AWS rule* in a check on the *Database* page asks whether the job queue is on, whether its compute environments
+  can take jobs, and whether the newest version of the job has the number or image tag you expect. A rule blocks the start or warns. A check can have
+  database rules, AWS rules or both. AWS is only read, with the sign-in of the *AWS Batch* page; when it can't be asked, the start is blocked. Your role needs
+  `batch:DescribeJobQueues`, `batch:DescribeComputeEnvironments` and `batch:DescribeJobDefinitions`. Works without a project.
+- **A Preflight step in pipelines** goes on only if a check isn't blocked, so a script that starts a job can be guarded too.
 - **The GitLab build of an AWS Batch run:** when a job's image has a build number in its tag, such as `orders:build-4821`, the *AWS Batch* page shows that build's
   commit, branch and time, and the commits since the last good run. *Find the cause* can go by it too. Set it up once for each job name; it is tried on the open
   job before you save. Only the GitLab you connected is asked, and only read. Works without a project.

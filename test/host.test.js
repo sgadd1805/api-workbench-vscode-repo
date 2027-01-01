@@ -346,3 +346,18 @@ test('a dismissed message box answers its Cancel / No button, as Electron does',
 test('require(\'electron\') is answered only for API Workbench\'s own files', () => {
   assert.throws(() => require('electron'), /Cannot find module 'electron'/);
 });
+
+test('automatic cleanup is off at first, shows what would go, and deletes only once it was agreed to', async () => {
+  const ask = async (op, args) => (await fake.invoke(main, 'retention', { ...args, op })).value, dir = path.join(dataDir, 'job-runs', 'nightly');
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = 1; i <= 4; i++) fs.writeFileSync(path.join(dir, `r${i}.json`), JSON.stringify({ version: 1, id: `r${i}`, taskId: 'nightly', task: 'Nightly', state: 'finished', exitCode: 0, startedAt: `2026-01-0${i}T00:00:00Z`, body: {} }));
+  const left = () => fs.readdirSync(dir).sort(), limits = { runs: { last: 1, days: null }, pipelines: { last: 30, days: null }, snapshots: { last: null, days: null } };
+  assert.equal((await ask('state')).settings.on, false);
+  assert.equal((await ask('pin', { kind: 'runs', id: 'r1', on: true })).ok, true);
+  const { plan } = await ask('plan', { limits });
+  assert.deepEqual([plan.groups[0].gone.map((x) => x.id), plan.groups[0].pinned, left().length], [['r3', 'r2'], 1, 4]);
+  assert.equal((await ask('on', { limits })).ok, false);
+  assert.equal((await ask('on', { limits, seen: ['r3', 'r2'] })).count, 2);
+  assert.deepEqual(left(), ['r1.json', 'r4.json']);
+  assert.equal((await ask('off')).settings.on, false);
+});
