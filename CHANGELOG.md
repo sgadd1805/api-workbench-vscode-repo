@@ -50,6 +50,9 @@
   programs that follow the proxy variables, such as curl, git and the AWS CLI, with no administrator rights and no change in your code. What can't be blocked,
   such as AWS's CRT client or Windows PowerShell 5, is watched about once a second and by default ends the run, but some data may have been sent by then.
   Programs in Docker, in WSL or on other computers aren't seen. Works without a project.
+- **Projects,** in the *Work* group: all your projects in one list, each with its code folder, branch, tasks and latest run. Open a row to start or stop its
+  tasks, see its latest runs and what is scheduled next, or switch to it. Filter by name, folder or branch. Everything is read from your computer and nothing
+  is fetched, so what is left to pull is as of your last fetch.
 
 ## 0.7.0
 

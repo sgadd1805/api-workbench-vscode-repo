@@ -23,6 +23,9 @@ Data, Work, Claude and More. Picking a page opens it in the app's tab, and its g
 and **Settings** opens the app's own. The view's **⋯** menu has Tools and Notes as tabs of their own, the data folder and the
 extension's settings. Once the app is open, the view follows the app's left bar: its order, hidden pages, counts and which page is open.
 
+**Projects** (in *Work*) lists every project with its code folder, branch, tasks and latest run. Open a row to start or stop tasks, open a run or switch to
+that project.
+
 **Dashboard** runs tasks and pipelines at the times you choose, and shows your data in panels: saved queries as numbers, tables or charts, flagged log
 lines, request results and task states. Schedules run only while VS Code or the desktop app is open. With API Workbench's tab closed, one that is due
 opens the tab behind the file you are editing, because the app's page is what runs it. It waits for a
