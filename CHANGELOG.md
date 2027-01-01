@@ -74,6 +74,44 @@
 - **Projects,** in the *Work* group: all your projects in one list, each with its code folder, branch, tasks and latest run. Open a row to start or stop its
   tasks, see its latest runs and what is scheduled next, or switch to it. Filter by name, folder or branch. Everything is read from your computer and nothing
   is fetched, so what is left to pull is as of your last fetch.
+- **GitLab:** the merge requests page starts with your own open ones. Choose *Everyone's* above the list, or press *Show everyone's* when you have none.
+- **JUnit test from a request:** *Code ▾ → JUnit test…* turns a saved request and its checks into a JUnit 5 test class, to copy or to save with your
+  project's tests. Assertions and script tests, Postman's too, become JUnit assertions; one that can't be turned into Java is listed and left as a
+  `TODO`. Passwords and tokens never go into the code: the test reads them from environment variables.
+- **Find my Whisper:** under *Speech to text with your own Whisper* (*Chat settings*), one button finds the Whisper on your computer, tests it and fills in the
+  settings. The microphone button in Claude chat does this by itself the first time. When there is none, it shows the commands to get it, to copy and run
+  yourself: the extension downloads nothing.
+- **Test coverage of your changes:** *Compare branches* marks the changed lines that no test runs, and the ones that are only partly tested, from the JaCoCo
+  report of your Maven or Gradle build. *Run the tests with coverage…* makes one without changing your build files. A Rally ticket's *Tests* step
+  lists the untested lines before you open the merge request. *Compare branches* also works without a project now.
+- **QA test plan from a Rally story:** on a story's or defect's page, Claude drafts a test plan from the acceptance criteria, and from what your branch
+  changes when there is one. Read it, change it and save it as a note in your Obsidian vault. It can follow a template or a plan you already have there.
+  Claude lists what it wasn't sure about, and a note that is there is only replaced when you say so. Nothing is written to Rally. Works without a project.
+- **End of day,** on the *Morning* page: what you did today, or on the last working day, as a summary for a standup. It lists your commits, the merge
+  requests you opened, your Rally stories, recorded runs of tasks and pipelines, and the to-dos you ticked off, for all your projects and the open folder. Untick
+  what doesn't belong, add what it can't know, and *Copy*. Claude can write it shorter, only when you press the button, and *See what's sent* shows
+  exactly what goes out. It only reads, and posts nothing.
+- **Compare two pipeline runs:** a finished run says what changed since the run before: which steps, script checks (`PASS`, `WARN` and `FAIL` lines),
+  requests and tests newly fail or warn, which checks are no longer reported, and what got better. *Compare…* lists them and lets you choose another of
+  the runs that are kept, and *Save report…* includes the comparison. Works without a project.
+- **Wait for an AWS Batch job in a pipeline:** put an *AWS Batch job* step between a script's `before` and `after` steps. Press Run, start the job in AWS
+  when the pipeline says so, and the `after` step runs by itself once the job has succeeded. A job that fails stops the pipeline with its exit code and
+  reason. The step shows the job's state and follows its log, and waits for you when the AWS sign-in expires meanwhile. It only reads from AWS: it can't
+  start or stop a job. It works without a project too.
+- **Scripts that start work in AWS ask first:** a pipeline's *Shell script* step that submits an AWS Batch job, or starts or stops other work in AWS, runs
+  only after your yes. If the script has a dry run, that comes first and is shown with the question. Any other script can be set to ask too. Schedules
+  and Claude can't run one that asks. The submitted job's ID stays with the run and opens on the *AWS Batch* page.
+- **Compare tables, a new step in pipelines:** check that two tables, or two saved queries, have the same rows, such as what an old and a new version
+  of a job wrote. Say which columns match the rows, which may differ, and which rows count. The result lists each value that isn't the same. The
+  database is only read, and it works without a project.
+- **Compare the schemas of two databases,** on the *Database* page: choose two connections, such as test and preprod, and see which tables, columns, indexes,
+  constraints, views and enum types differ. Choose your Liquibase changelog too, and each difference says why: a change that ran on one and not yet on the other,
+  one that was edited after it ran, or none, so it may have been made by hand. Click a difference to read the change behind it. The schemas can have
+  different names. Only the structure is read, never rows, nothing is changed, and it works without a project.
+- **Meeting notes,** in *Work*: Claude turns a meeting's transcript into a summary, decisions and to-dos, for you to check, change and save to your Obsidian
+  vault. Open a transcript that Teams or Zoom saved (`.vtt`, `.srt`, `.txt`, `.md`) or paste its text; recordings you transcribed in the desktop app are
+  listed too when the data is shared. Nothing is sent until you press *Write the notes*: *See what's sent* shows the exact text, and you can leave lines
+  out. Each point links to what was said. Works without a project.
 
 ## 0.7.0
 

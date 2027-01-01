@@ -135,6 +135,11 @@ test('pipelines: a script step runs and ends, and a run is kept and read back', 
   const run = { id: 'r1', pipelineId: 'p1', name: 'P', startedAt: 1, endedAt: 2, state: 'passed', steps: [{ id: 's', kind: 'script', name: 'Step', state: 'passed', message: null, ms: null, lines: [] }] };
   assert.equal((await fake.invoke(main, 'pipeline-run-save', run)).value.ok, true);
   assert.equal((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r1' })).value.run.steps[0].name, 'Step');
+  // What a comparison with a later run needs: a script's checks, and the run in the list
+  const checks = [{ state: 'failed', name: '', text: 'orders exist' }];
+  await fake.invoke(main, 'pipeline-run-save', { ...run, id: 'r2', startedAt: 3, endedAt: 4, steps: [{ ...run.steps[0], checks }] });
+  assert.deepEqual((await fake.invoke(main, 'pipeline-run-list', { pipelineId: 'p1' })).value.runs.map((x) => x.id), ['r2', 'r1']);
+  assert.deepEqual((await fake.invoke(main, 'pipeline-run-open', { pipelineId: 'p1', id: 'r2' })).value.run.steps[0].checks, checks);
 });
 
 test('pipelines: a script gets variables, a connection and typed values, and what it takes is read', { skip: process.platform === 'win32' }, async () => {
@@ -146,6 +151,17 @@ test('pipelines: a script gets variables, a connection and typed values, and wha
   const seen = () => JSON.stringify(main.posted.filter((m) => m.type === 'event')), until = Date.now() + 5000;
   while (!/exited with code 0/.test(seen()) && Date.now() < until) await new Promise((res) => setTimeout(res, 20));
   assert.ok(seen().includes('[x y|db.example.test|-c default_transaction_read_only=on|typed]'), seen()); assert.match(seen(), /no answer/);
+});
+
+test('schema comparison: reaches the app, which answers what is wrong', async () => {
+  const one = { name: 'test', host: 'db.example.test', port: '5432', database: 'shop', user: 'reader', schema: 'public' };
+  const r = await fake.invoke(main, 'schema-compare', { id: 'c1', first: one, second: { ...one, name: 'again' }, changelog: null, ignore: '' });
+  assert.equal(r.value.ok, false); assert.match(r.value.error, /same schema of the same database/);
+});
+
+test('pipelines: the Compare tables step reaches the app, which answers what is wrong', async () => {
+  const r = await fake.invoke(main, 'db-compare-tables', { id: 'c1', connection: { host: 'db.example.test', database: 'shop', user: 'reader', schema: 'public' }, left: { name: 'orders; x' }, right: { name: 'new_orders' }, keys: ['id'], ignore: [], where: '', rows: '', vars: {} });
+  assert.deepEqual([r.value.ok, /isn't the name of a table/.test(r.value.error)], [false, true], JSON.stringify(r));
 });
 
 test('the packages of the file editor and terminal load from where npm put them, allowed by the policy', () => {
@@ -218,6 +234,14 @@ test('speaking to the Claude chat: ffmpeg listens, a Whisper on this computer wr
   assert.deepEqual((await fake.invoke(main, 'dictate-hear', { settings: { kind: 'server', url: `127.0.0.1:${whisper.address().port}` } })).value, { ok: true, text: 'Hello' });
   assert.ok(posted > 32000); assert.match(fs.readFileSync(path.join(bin, 'args'), 'utf8'), /pipe:1$/);
   assert.match((await fake.invoke(main, 'dictate-listen', {})).error, /Refused/);
+});
+
+test('finding the Whisper on this computer: its program and model, ready to be tried', { skip: process.platform === 'win32' }, async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'whisper-home-')), { HOME } = process.env; process.env.HOME = home;
+  t.after(() => { process.env.HOME = HOME; fs.rmSync(home, { recursive: true, force: true }); });
+  const program = path.join(home, 'whisper.cpp', 'whisper-cli'), model = path.join(home, 'ggml-base.en.bin'); fs.mkdirSync(path.dirname(program)); fs.writeFileSync(program, '', { mode: 0o755 }); fs.writeFileSync(model, '');
+  const { value } = await fake.invoke(main, 'whisper-find', { language: 'en-US' });
+  assert.ok(value.ready.some((x) => x.settings.program === program && x.settings.model === model && x.settings.language === 'en'), JSON.stringify(value));
 });
 
 test('speaking to the Claude chat: a message played as tones is decoded, without a Whisper', { skip: process.platform === 'win32' }, async (t) => {

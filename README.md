@@ -40,6 +40,9 @@ sign-in expires you are told that nothing is watched until you sign in again.
 Postgres connection you have saved. A query runs only when you press **Run**. `dataview` blocks (`TABLE`, `LIST`, `TASK`, `CALENDAR`) show their results; `dataviewjs`
 stays text. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
 
+**Meeting notes** (in *Work*) has Claude write a summary, decisions and to-dos from a transcript that Teams or Zoom saved, or that you paste. You check them against
+what was said and save them to your vault. A transcript holds what other people said: it is sent only when you press **Write the notes**, without the lines you leave out.
+
 **Story changes** shows what changed for each story or branch and how much of it you have read. A ticket ID in a branch's name makes it that
 story's. The files that matter most come first; tests, formatting and generated files are folded away. Tick a file once you have read it: if it
 changes again the tick clears, and you see only what's new since then. Tag stories and branches to epics of your own to follow several together.
@@ -86,7 +89,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
   OpenTelemetry receiver, MCP server, and the one that refuses addresses for a task limited by *What runs may reach*) run only when you start them, and listen only on this computer, unless you
   turn on the proxy's option to accept devices on your network (it has no password: use it on networks you trust).
 - **GitLab, Rally, AWS and Postgres**, only after you connect them: the app reads from the address you give and changes nothing there. One look has an effect: AWS counts it as a receive when you look at the messages of an SQS dead-letter queue, so you are asked first.
-- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, why a Batch job failed, why a Java service hangs, setting up the app by asking, running your tasks and pipelines by name or tag) runs on Amazon Bedrock in your company's own AWS
+- **Claude**: the optional Claude chat ("Why did this fail?", "Ask Claude", "Review changes", questions to a database, requests described in words, suggested tests, a Rally ticket held against your branch, a QA test plan for one, why a Batch job failed, why a Java service hangs, notes from a meeting's transcript, setting up the app by asking, running your tasks and pipelines by name or tag) runs on Amazon Bedrock in your company's own AWS
   account, never at Anthropic, and is off until you set it up on its page. With a private address filled in (AWS PrivateLink, reached
   through your network or VPN) it uses only that. Without one, what you ask about goes over the internet, encrypted, to Amazon's public address.
   Its view also lists the Claude Code sessions saved on the computer the extension runs on. They are only read, and not sent.
@@ -189,6 +192,7 @@ have to be added to `MODULES` in `host/backend.js`; a test fails if a channel th
   The activity bar view has all three; its Files and Search open the app's own, for the project's code folder. A file
   opened from one of the app's pages, such as the Git page, still opens in the app's editor.
 - **Meetings** can't be recorded, played or written down here, as VS Code gives extensions neither the microphone nor the computer's sound.
+  **Meeting notes** (in *Work*) takes a transcript file or pasted text instead, and the desktop app's transcripts when both share their data.
 - **Menus:** the app's menu bar isn't shown. Its commands are in the app's own palette (⌘K / Ctrl+K).
 - **Messages and confirmations** that the desktop app shows as pop-ups appear as VS Code notifications and dialogs.
 - **Shared data.** By default the extension uses the desktop app's own data folder, so both show the same projects,
