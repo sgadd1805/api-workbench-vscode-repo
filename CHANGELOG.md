@@ -11,6 +11,9 @@
   subagents, `CLAUDE.md` files and rules, hooks, MCP servers, plugins, permissions and settings files are on one page. Turn a skill or a server off, change
   when a skill is used, make a new one, or approve a server from a project's `.mcp.json` after seeing its whole command. Keys and tokens stay hidden until you
   press *Show*. Changes to settings have *Undo*, and a file that changed meanwhile isn't written over. Nothing is sent, unless you ask Claude to write a skill for you.
+- **Knowledge,** in the *Claude* group: keeps what you and Claude said in your Claude Code sessions and searches all of it, also after Claude Code has deleted
+  them. Off until you press *Turn on*. It stays on the computer the extension runs on and isn't encrypted; passwords and tokens that are recognised are taken
+  out first. Commands and their output aren't kept. *Settings…* leaves out folders, or deletes everything. Needs VS Code 1.101 or newer.
 
 ## 0.7.0
 
