@@ -83,6 +83,9 @@
     } else if (m?.type === 'search') {
       wantsSearch = true;
       openWanted();
+    } else if (m?.type === 'query') {
+      wantedQuery = m.query;
+      openWanted();
     } else if (m?.type === 'event') {
       const args = revive(m.args || []);
       for (const fn of listeners.get(m.channel) || []) {
@@ -162,10 +165,12 @@
   // The app's left bar (index.html's #activity-bar, drawn anew on every change): its pages (data-pages) go to the activity
   // bar's view, and one picked there is opened here. One picked while the app is starting waits for the bar.
   // The search (Shift Shift) opens the same way, and is left alone where it is open already.
-  let wanted = null, wantsSearch = false, reported = '';
+  let wanted = null, wantsSearch = false, wantedQuery = null, reported = '';
   function openWanted() {
     if (!document.querySelector('#activity-bar button')) return;
     if (wantsSearch) { wantsSearch = false; window.dispatchEvent(new CustomEvent('app:search-everywhere')); }
+    // A @Query from VS Code's editor (host/querylens.js). With a dialog open it waits until that is answered.
+    if (wantedQuery && !document.querySelector('#modal-root .modal')) { const detail = wantedQuery; wantedQuery = null; window.dispatchEvent(new CustomEvent('app:run-query', { detail })); }
     if (!wanted) return;
     const { id, toggle } = wanted;
     wanted = null;
