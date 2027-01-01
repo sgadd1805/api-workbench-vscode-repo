@@ -36,6 +36,9 @@ is open, also with API Workbench's tab closed, and only read. The message appear
 one of them shows it. VS Code has no system notifications for extensions, so while you are in another program you see it when you come back. When the AWS
 sign-in expires you are told that nothing is watched until you sign in again.
 
+**Job schedules** (in *Data*) shows when AWS next starts each job, in your own time zone, and warns when that is close to a run that is going now. Scripts in
+pipelines that submit AWS Batch jobs say so before they start. AWS is only read; the page names any permission your role is missing.
+
 **Obsidian vault** (in *Work*) connects the folder of an Obsidian vault. You can read, search and edit its notes, and run the SQL blocks in them, read-only, on a
 Postgres connection you have saved. A query runs only when you press **Run**. `dataview` blocks (`TABLE`, `LIST`, `TASK`, `CALENDAR`) show their results; `dataviewjs`
 stays text. It uses the files directly: Obsidian needs no plugin and doesn't have to be open.
