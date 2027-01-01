@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Run a Spring `@Query`:** *Run query* above each `@Query` in a Java file opens it beside your code. Fill in its values and see the rows, its SQL, or why it is slow.
+  Queries that use Java class names are put into SQL by your project's own Hibernate, so the project has to be compiled and a JDK has to be there; *Build the
+  project* does that with your Maven or Gradle. Queries that change data are never run: *Show rows it would change* lists them, with each new value beside the
+  old one. *Queries in code* on the *Database* page lists all of a folder's. Works without a project.
 - **S3 files,** in *Data*: go through your buckets and folders, read the start of a file (CSV as a table, JSON set out, gzipped ones too) and download a whole one.
   Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
 - **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
@@ -39,6 +43,11 @@
   table, for your environments side by side. It marks which one wins, and lists what is missing, what differs and what the code no longer reads. Click a
   setting to see where each value comes from and open that line. Passwords, keys and tokens are compared but never shown. Files and the database are only
   read, and no value is saved. Variables set only on a server aren't seen. Works without a project.
+- **What runs may reach,** on a task or pipeline: list the addresses a run may connect to, such as your fakes and a local database. Anything else is refused,
+  and the task's *Blocked* tab lists it with the setting it comes from, so a forgotten setting can't call the real service. Works for Java 8 and later, and for
+  programs that follow the proxy variables, such as curl, git and the AWS CLI, with no administrator rights and no change in your code. What can't be blocked,
+  such as AWS's CRT client or Windows PowerShell 5, is watched about once a second and by default ends the run, but some data may have been sent by then.
+  Programs in Docker, in WSL or on other computers aren't seen. Works without a project.
 
 ## 0.7.0
 

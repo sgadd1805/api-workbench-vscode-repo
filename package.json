@@ -112,6 +112,11 @@
         "icon": "$(close)"
       },
       {
+        "command": "apiWorkbench.runQuery",
+        "title": "Run Query",
+        "category": "API Workbench"
+      },
+      {
         "command": "apiWorkbench.clearRecentFiles",
         "title": "Clear Recent Files",
         "category": "API Workbench",
@@ -124,7 +129,8 @@
         { "command": "apiWorkbench.stopRecording", "when": "apiWorkbench.recording" },
         { "command": "apiWorkbench.openClaudeEdit", "when": "false" },
         { "command": "apiWorkbench.openRecentFile", "when": "false" },
-        { "command": "apiWorkbench.forgetRecentFile", "when": "false" }
+        { "command": "apiWorkbench.forgetRecentFile", "when": "false" },
+        { "command": "apiWorkbench.runQuery", "when": "false" }
       ],
       "view/title": [
         { "command": "apiWorkbench.openTools", "when": "view == apiWorkbench.home", "group": "1_windows@1" },
@@ -228,7 +234,7 @@
     "package": "vsce package --readme-path MARKETPLACE.md"
   },
   "dependencies": {
-    "api-workbench": "github:sgadd1805/api_workbench#579c9c32900bb5fe97ea69d0437bca0a334a67ed"
+    "api-workbench": "github:sgadd1805/api_workbench#f9bc5e1265737278b1d29168aa9b354b6ebbd1f6"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"
