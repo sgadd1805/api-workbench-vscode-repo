@@ -6,6 +6,11 @@
   eight Postgres connections. What it lacks in one and has in another stands out, and so does a sequence it can't use although it inserts into the table.
   Click a row to see why it matters and copy the `GRANT` that would fix it. Nothing is ever granted or changed, and no rows are read. Works without a project.
 - **Setup as JSON** shows and changes schema comparisons too, which it left out.
+- **Job schedules,** a new page under *Data*: see when AWS next starts each job, in your own time zone. It warns when a run that is going now will probably
+  overlap the next start, going by how long the job usually takes. A pipeline script that submits AWS Batch jobs says so in its question when AWS starts the same
+  job soon, and a preflight check can have a rule for it, which warns unless you let it block. "Soon" is 60 minutes until you change it, on the page or as
+  `closeMinutes` in `api-client.json`. AWS is only read. Your role needs `scheduler:ListSchedules`, `scheduler:GetSchedule`, `events:ListRules`,
+  `events:ListTargetsByRule` and `batch:ListJobs`; the page names the one that is missing and has a policy to copy. Works without a project.
 - **Fixed:** *Setup as JSON* and Claude's proposed changes failed for a pipeline with an *AWS Batch job* step.
 
 ## 0.8.0
