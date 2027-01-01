@@ -108,6 +108,10 @@
   constraints, views and enum types differ. Choose your Liquibase changelog too, and each difference says why: a change that ran on one and not yet on the other,
   one that was edited after it ran, or none, so it may have been made by hand. Click a difference to read the change behind it. The schemas can have
   different names. Only the structure is read, never rows, nothing is changed, and it works without a project.
+- **Meeting notes,** in *Work*: Claude turns a meeting's transcript into a summary, decisions and to-dos, for you to check, change and save to your Obsidian
+  vault. Open a transcript that Teams or Zoom saved (`.vtt`, `.srt`, `.txt`, `.md`) or paste its text; recordings you transcribed in the desktop app are
+  listed too when the data is shared. Nothing is sent until you press *Write the notes*: *See what's sent* shows the exact text, and you can leave lines
+  out. Each point links to what was said. Works without a project.
 
 ## 0.7.0
 
