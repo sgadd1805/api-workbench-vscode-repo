@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
   there. Names and values are suggested while you type. *Review changes…* lists what your edits add, change and remove; untick what you don't want, and *Undo*
