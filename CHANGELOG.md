@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Check permissions,** on the *Database* page: what a role, such as your service's login, may do with each table, view and sequence, side by side for two to
+  eight Postgres connections. What it lacks in one and has in another stands out, and so does a sequence it can't use although it inserts into the table.
+  Click a row to see why it matters and copy the `GRANT` that would fix it. Nothing is ever granted or changed, and no rows are read. Works without a project.
+- **Setup as JSON** shows and changes schema comparisons too, which it left out.
+
 ## 0.8.0
 
 - **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
