@@ -2,9 +2,6 @@
 
 ## Unreleased
 
-- **Test coverage of your changes:** *Compare branches* marks the changed lines that no test runs, and the ones that are only partly tested, from the JaCoCo
-  report of your Maven or Gradle build. *Run the tests with coverage…* makes one without changing your build files. A Rally ticket's *Tests* step
-  lists the untested lines before you open the merge request. *Compare branches* also works without a project now.
 - **Setup as JSON,** in the *Project* menu and under *Settings*: see everything that is set for the app, a project or no project as one text, and change it
   there. Names and values are suggested while you type. *Review changes…* lists what your edits add, change and remove; untick what you don't want, and *Undo*
   takes it all back. What you take out of the text is removed. Passwords, tokens and secret values stay out of it.
@@ -77,6 +74,16 @@
 - **Projects,** in the *Work* group: all your projects in one list, each with its code folder, branch, tasks and latest run. Open a row to start or stop its
   tasks, see its latest runs and what is scheduled next, or switch to it. Filter by name, folder or branch. Everything is read from your computer and nothing
   is fetched, so what is left to pull is as of your last fetch.
+- **GitLab:** the merge requests page starts with your own open ones. Choose *Everyone's* above the list, or press *Show everyone's* when you have none.
+- **JUnit test from a request:** *Code ▾ → JUnit test…* turns a saved request and its checks into a JUnit 5 test class, to copy or to save with your
+  project's tests. Assertions and script tests, Postman's too, become JUnit assertions; one that can't be turned into Java is listed and left as a
+  `TODO`. Passwords and tokens never go into the code: the test reads them from environment variables.
+- **Find my Whisper:** under *Speech to text with your own Whisper* (*Chat settings*), one button finds the Whisper on your computer, tests it and fills in the
+  settings. The microphone button in Claude chat does this by itself the first time. When there is none, it shows the commands to get it, to copy and run
+  yourself: the extension downloads nothing.
+- **Test coverage of your changes:** *Compare branches* marks the changed lines that no test runs, and the ones that are only partly tested, from the JaCoCo
+  report of your Maven or Gradle build. *Run the tests with coverage…* makes one without changing your build files. A Rally ticket's *Tests* step
+  lists the untested lines before you open the merge request. *Compare branches* also works without a project now.
 
 ## 0.7.0
 
