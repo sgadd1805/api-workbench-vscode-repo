@@ -6,6 +6,7 @@
   of it is in there. Commits that were cherry-picked, squashed or undone again are recognised, and where one was picked with changes you see which lines differ.
   For the missing ones it lists the Liquibase changesets and the settings they need, and points out a setting that has no value in any file. Secrets are compared
   but not shown. Your branches are never changed: *Copy the cherry-pick command* is there for you to run. Works without a project.
+- **Fixed:** *Setup as JSON* and Claude's proposed changes failed for a pipeline with an *AWS Batch job* step.
 
 ## 0.8.0
 
