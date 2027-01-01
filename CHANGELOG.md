@@ -6,6 +6,9 @@
   profile or a variable, and how many times to run each. They run one after another, and one table shows times, error lines and totals side by side. A
   task you choose can put the data back before each run. With a snapshot set, everything stops when a run would start from other rows than the first,
   and the changed rows are shown. Works without a project.
+- **Up to six tabs side by side,** instead of two: drag a tab to the right part of a side to open a new one after it, or use the button at the end of the tabs.
+  Drag the lines between them to resize, and double-click one to make all equally wide. Claude chats beside each other all write their answers live. When the
+  sides don't all fit, the area scrolls sideways.
 - **Job result:** a job can end with exit code 0 though some records failed. In a task's settings, say where its log has the totals and set a limit, such as
   *failed is at most 0*. A run over it is marked failed, also in pipelines, schedules and for Claude, and its totals are kept with a recorded run. *Pick from the
   log…* lists the numbers of the last run. A total that never comes fails the run too, unless you say it may be missing. A pipeline's *Shell script* step has the
