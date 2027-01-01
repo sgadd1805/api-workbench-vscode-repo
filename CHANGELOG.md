@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Preflight checks can look at AWS Batch:** *+ AWS rule* in a check on the *Database* page asks whether the job queue is on, whether its compute environments
+  can take jobs, and whether the newest version of the job has the number or image tag you expect. A rule blocks the start or warns. A check can have
+  database rules, AWS rules or both. AWS is only read, with the sign-in of the *AWS Batch* page; when it can't be asked, the start is blocked. Your role needs
+  `batch:DescribeJobQueues`, `batch:DescribeComputeEnvironments` and `batch:DescribeJobDefinitions`. Works without a project.
+- **A Preflight step in pipelines** goes on only if a check isn't blocked, so a script that starts a job can be guarded too.
 - **The GitLab build of an AWS Batch run:** when a job's image has a build number in its tag, such as `orders:build-4821`, the *AWS Batch* page shows that build's
   commit, branch and time, and the commits since the last good run. *Find the cause* can go by it too. Set it up once for each job name; it is tried on the open
   job before you save. Only the GitLab you connected is asked, and only read. Works without a project.
