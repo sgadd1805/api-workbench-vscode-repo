@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Folder and branch below each Claude chat:** the last line names the code folder of the chat's project and its Git branch, so chats about different worktrees
+  are easy to tell apart. It follows when you switch branches, also in a terminal. Without a project it's the folder open in VS Code.
 - **Run a Spring `@Query`:** *Run query* above each `@Query` in a Java file opens it beside your code. Fill in its values and see the rows, its SQL, or why it is slow.
   Queries that use Java class names are put into SQL by your project's own Hibernate, so the project has to be compiled and a JDK has to be there; *Build the
   project* does that with your Maven or Gradle. Queries that change data are never run: *Show rows it would change* lists them, with each new value beside the
