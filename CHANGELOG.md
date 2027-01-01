@@ -6,6 +6,9 @@
   Keep the folders you use at the top, or paste an `s3://` address. Addresses in an AWS Batch job's command and settings open there. Read-only, with the same AWS sign-in.
 - **SQS queues,** in *Data*: how many messages wait in each queue, how many are being worked on, how long the oldest has waited, and where failed ones go. The messages
   themselves are shown for dead-letter queues only, and you are asked before each look, because AWS adds 1 to a message's receive count when it is looked at.
+- **Up to six tabs side by side,** instead of two: drag a tab to the right part of a side to open a new one after it, or use the button at the end of the tabs.
+  Drag the lines between them to resize, and double-click one to make all equally wide. Claude chats beside each other all write their answers live. When the
+  sides don't all fit, the area scrolls sideways.
 - **Job result:** a job can end with exit code 0 though some records failed. In a task's settings, say where its log has the totals and set a limit, such as
   *failed is at most 0*. A run over it is marked failed, also in pipelines, schedules and for Claude, and its totals are kept with a recorded run. *Pick from the
   log…* lists the numbers of the last run. A total that never comes fails the run too, unless you say it may be missing. A pipeline's *Shell script* step has the
