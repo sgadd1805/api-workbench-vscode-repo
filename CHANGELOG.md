@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **More in `api-client.json` and *Setup as JSON*:** QA test plans, the folder of meeting notes, test coverage commands, what a recorded meeting takes, the order of
+  the Projects page, documents in the Swagger viewer, epics of stories, how you sign in to AWS, and the connection a note's queries run on.
 - **Fixed:** *Setup as JSON* and Claude's proposed changes failed for a pipeline with an *AWS Batch job* step.
 
 ## 0.8.0
