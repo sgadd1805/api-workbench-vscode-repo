@@ -175,6 +175,8 @@ test('the newer pages\' modules answer: Git page, project commands, Database, Gi
     assert.deepEqual(fake.calls.deleted.at(-1), { path: path.join(repo, 'new.txt'), recursive: true, useTrash: true });
     assert.match((await call('db-test', {})).error, /needs a host/);
     for (const c of ['gitlab', 'rally', 'aws']) assert.match((await call(c, { op: 'nope' })).error, /Unknown operation/);
+    fake.answers.save = path.join(repo, 'x.csv'); const saved = await call('s3-download', { project: 'p', source: 'pasted', region: 'eu-west-1', bucket: 'shop', key: 'a/x:1.csv', name: 'x:1.csv', id: 'd' }); delete fake.answers.save;
+    assert.match(saved.error, /Sign in to AWS first/); assert.match(fake.calls.lastSave.defaultUri.fsPath, /x_1\.csv$/); assert.ok(!fs.existsSync(path.join(repo, 'x.csv')));
     assert.equal((await call('cleanup-clear', { kinds: ['pages'] })).ok, true);
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
 });
