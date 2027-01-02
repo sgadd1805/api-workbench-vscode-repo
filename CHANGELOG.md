@@ -17,6 +17,11 @@
   `events:ListTargetsByRule` and `batch:ListJobs`; the page names the one that is missing and has a policy to copy. Works without a project.
 - **More in `api-client.json` and *Setup as JSON*:** QA test plans, the folder of meeting notes, test coverage commands, what a recorded meeting takes, the order of
   the Projects page, documents in the Swagger viewer, epics of stories, how you sign in to AWS, and the connection a note's queries run on.
+- **Encoded messages are about five times quicker and survive a room.** *Play Text as Sound* now uses a new *fast* speed: about two and a half seconds for a
+  sentence instead of 13, made for a speaker and a microphone with echoes and noise between them. Both computers need this version, or a desktop app that has it. The
+  older speeds are still there for `audiomodem.py`, and everything is still decoded, whatever its speed.
+- **Fixed:** the Claude chat's microphone gave made-up words when it couldn't read an encoded message, because Whisper was asked to write down the tones. It now
+  says that the message couldn't be read.
 - **Fixed:** *Setup as JSON* and Claude's proposed changes failed for a pipeline with an *AWS Batch job* step.
 
 ## 0.8.0

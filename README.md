@@ -80,7 +80,7 @@ any editor, add to `keybindings.json`: `{ "key": "shift shift", "command": "apiW
 | `apiWorkbench.theme` | `vscode` | `vscode` uses VS Code's color theme and fonts, and changes with them. `app` uses the app's own look (its Settings → Theme). Takes effect the next time a tab is opened. |
 | `apiWorkbench.openLinksIn` | `vscode` | Where web pages the app opens are shown: a VS Code tab (Simple Browser) or your default `browser`. |
 | `apiWorkbench.recordingDevice` | empty | The microphone **Record Audio** and speaking to the Claude chat use; empty for the system default. |
-| `apiWorkbench.audioMessageBaud` | `100` | Speed of **Play Text as Sound** and **Save Text as Audio** (50, 100, 200 or 400 bits per second); **Decode** tries it first, then the others. |
+| `apiWorkbench.audioMessageBaud` | `fast` | Speed of **Play Text as Sound** and **Save Text as Audio**: `fast`, or 50, 100, 200 or 400 baud for `audiomodem.py` and older versions. **Decode** reads all of them. |
 
 ## Privacy: what the extension uses
 
@@ -124,16 +124,19 @@ the usual install folders.
 
 ## Text as sound
 
-**Play Text as Sound**, **Save Text as Audio** and **Decode Audio Message** use the format of `audiomodem.py`, rewritten in JavaScript
-(`host/audiomodem.js`), so nothing needs installing: a WAV from either decodes in the other, and for the same
-message and id the WAV is byte for byte the same (`test/fixtures/audiomodem.json` holds vectors made with the Python).
+**Play Text as Sound**, **Save Text as Audio** and **Decode Audio Message** are the app's own code (`api_workbench`'s `main/audiomodem.js` and
+`main/fasttones.js`), so nothing needs installing. There are two formats, and decoding takes either:
 
-- Each packet is a chirp, then tones: 1800 Hz for a 0 bit, 2600 Hz for a 1. Reed-Solomon codes repair damaged bytes,
-  CRCs catch the rest, and the first packet holds the message's SHA-256: a decoded message is exact or isn't shown.
+- **`fast`**, the default: about two and a half seconds for a sentence, made for a speaker and a microphone with echoes and noise between them. Each symbol
+  is six tones at once, and an error-correcting code makes up for the ones a room swallows. Both computers need a version that has it.
+- **50, 100, 200 or 400 baud:** the format of `audiomodem.py`, for that script and for versions before `fast`. A WAV from either decodes in the other, and for
+  the same message and id it is byte for byte the same (`test/fixtures/audiomodem.json` holds vectors made with the Python). It takes 4 to 25 seconds for
+  a sentence, and echoes in a room easily spoil it.
+- In both, a decoded message is checked against its SHA-256: it is exact or isn't shown.
 - To send one: the receiving computer runs **Record Audio**; the sending one runs **Play Text as Sound** (it plays with
   `afplay` on macOS, `paplay`, `pw-play` or `aplay` on Linux, PowerShell on Windows, or `ffplay`; **Cancel** on its
-  notification stops it). When the sound ends, stop recording and pick **Decode Message**. Slower speeds carry
-  better. **Save Text as Audio** writes the same sound to a WAV, to play later or send as a file.
+  notification stops it). When the sound ends, stop recording and pick **Decode Message**, or let the
+  Claude chat's microphone listen. **Save Text as Audio** writes the same sound to a WAV, to play later or send as a file.
 - Decoded text opens in a new editor; data that isn't text can be saved to a file.
 - Live send and receive (`audiomodem.py send` / `receive`, with ACKs and retries) aren't in the extension.
 
