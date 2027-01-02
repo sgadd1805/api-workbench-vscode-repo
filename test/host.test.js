@@ -251,12 +251,14 @@ test('finding the Whisper on this computer: its program and model, ready to be t
 });
 
 test('speaking to the Claude chat: a message played as tones is decoded, without a Whisper', { skip: process.platform === 'win32' }, async (t) => {
-  const { encodeMessage } = require('api-workbench/main/audiomodem.js'), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-bin-')), PATH = process.env.PATH;
-  const x = encodeMessage(Buffer.from('Why is it slow?'), { baud: 400 }), pcm = Buffer.alloc(Math.floor(x.length / 3) * 2); for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(x[i * 3 + 1] * 12000), i * 2);
-  fs.writeFileSync(path.join(bin, 'pcm'), pcm); fs.writeFileSync(path.join(bin, 'ffmpeg'), `#!${process.execPath}\nprocess.stdout.write(require('fs').readFileSync(${JSON.stringify(path.join(bin, 'pcm'))}), () => process.stdin.on('data', () => process.exit(0)));`, { mode: 0o755 });
-  process.env.PATH = `${bin}:${PATH}`; t.after(() => { process.env.PATH = PATH; fs.rmSync(bin, { recursive: true, force: true }); });
-  assert.equal((await fake.invoke(main, 'dictate-start', {})).value.ok, true);
-  assert.deepEqual((await fake.invoke(main, 'dictate-hear', { settings: null, baud: 100 })).value, { ok: true, text: 'Why is it slow?', encoded: true });
+  const { encodeMessage } = require('api-workbench/main/audiomodem.js'), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'awv-bin-')), PATH = process.env.PATH; t.after(() => { process.env.PATH = PATH; fs.rmSync(bin, { recursive: true, force: true }); });
+  for (const baud of ['fast', 400]) {
+    const x = encodeMessage(Buffer.from('Why is it slow?'), { baud }), pcm = Buffer.alloc(Math.floor(x.length / 3) * 2); for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(x[i * 3 + 1] * 12000), i * 2);
+    fs.writeFileSync(path.join(bin, 'pcm'), pcm); fs.writeFileSync(path.join(bin, 'ffmpeg'), `#!${process.execPath}\nprocess.stdout.write(require('fs').readFileSync(${JSON.stringify(path.join(bin, 'pcm'))}), () => process.stdin.on('data', () => process.exit(0)));`, { mode: 0o755 });
+    process.env.PATH = `${bin}:${PATH}`;
+    assert.equal((await fake.invoke(main, 'dictate-start', {})).value.ok, true);
+    assert.deepEqual((await fake.invoke(main, 'dictate-hear', { settings: null, baud: 100 })).value, { ok: true, text: 'Why is it slow?', encoded: true });
+  }
 });
 
 test('Tools and log windows open beside, with their own (stricter) policy and the page query', async () => {

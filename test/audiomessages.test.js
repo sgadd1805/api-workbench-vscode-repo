@@ -94,7 +94,7 @@ test('Save Text as Audio with no selection asks for the text; cancelling either 
 
   fake.answers.save = path.join(dir, 'typed.wav');
   await messages.encode();
-  assert.equal(am.decodeMessage(am.readWav(fs.readFileSync(path.join(dir, 'typed.wav')))).data.toString(), 'typed in');
+  assert.equal(am.decodeWav(fs.readFileSync(path.join(dir, 'typed.wav'))).data.toString(), 'typed in');
 });
 
 // Play Text as Sound with a fake player: it records the WAV it was given (as it was while playing) and exits
@@ -183,7 +183,7 @@ test('Play Text as Sound: each platform\'s player, a player that fails, and none
   assert.deepEqual(none.fake.calls.errors, ['Playing sound needs one of paplay, pw-play, aplay, ffplay, and none was found.']);
 });
 
-test('Decode runs in a worker: Cancel stops it, and a speed audiomodem doesn\'t have is taken as 100', async () => {
+test('Decode runs in a worker: Cancel stops it, and a speed audiomodem doesn\'t have is taken as fast', async () => {
   const { fake, dir, messages } = setup();
   const file = path.join(dir, 'slow.wav');
   saveWav(file, 'at 100', 100);
@@ -212,7 +212,7 @@ test('Save Text as Audio: .wav added to a name asks before replacing a file that
   assert.equal(fs.readFileSync(path.join(dir, 'msg.wav'), 'utf8'), 'keep me', 'not replaced without a yes');
   fake.answers.warning = 'Replace';
   await messages.encode();
-  assert.equal(am.decodeMessage(am.readWav(fs.readFileSync(path.join(dir, 'msg.wav')))).data.toString(), 'hello');
+  assert.equal(am.decodeWav(fs.readFileSync(path.join(dir, 'msg.wav'))).data.toString(), 'hello');
 });
 
 test('Play Text as Sound: one message at a time', async () => {

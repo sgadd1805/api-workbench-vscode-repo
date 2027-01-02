@@ -216,10 +216,10 @@
           "description": "Where web pages the app opens (links, Session → Login → Open) are shown. Some sign-in pages won't run inside VS Code; the message after Open offers your browser then."
         },
         "apiWorkbench.audioMessageBaud": {
-          "type": "number",
-          "enum": [50, 100, 200, 400],
-          "default": 100,
-          "markdownDescription": "Speed of **Play Text as Sound** and **Save Text as Audio**, in bits per second: slower carries better through speakers and rooms. **Decode Audio Message** tries this speed first, then the others. Same speeds as audiomodem.py's `--baud`."
+          "type": ["string", "number"],
+          "enum": ["fast", 50, 100, 200, 400],
+          "default": "fast",
+          "markdownDescription": "Speed of **Play Text as Sound** and **Save Text as Audio**. `fast` takes about two seconds for a sentence and carries across a room; the other computer needs a version of API Workbench that has it. The numbers are audiomodem.py's `--baud`, for that script and older versions: slower, and easily spoiled by echoes. **Decode Audio Message** reads all of them."
         },
         "apiWorkbench.recordingDevice": {
           "type": "string",
@@ -234,7 +234,7 @@
     "package": "vsce package --readme-path MARKETPLACE.md"
   },
   "dependencies": {
-    "api-workbench": "github:sgadd1805/api_workbench#5cec685a54455e6cf6747915514d1ef0fa4b7b7f"
+    "api-workbench": "github:sgadd1805/api_workbench#afaff315c77d453894502edeed532fd9cb435f22"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"
